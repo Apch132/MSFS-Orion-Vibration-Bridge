@@ -69,10 +69,27 @@ Launcher preferences are stored by Tauri Store at `%APPDATA%\community.winwing.m
 
 ## Project status
 
+| Track | What it is |
+|-------|------------|
+| **Latest public release** | **[v0.1.0](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v0.1.0)** on `main` |
+| **Development branch** | [`develop/v1.0.0`](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/tree/develop/v1.0.0) — **preview, not a release** |
+
+Full branch notes: [`patchnote.md`](patchnote.md) · prep notes: [`docs/RELEASE_NOTES_v1.0.0.md`](docs/RELEASE_NOTES_v1.0.0.md)
+
+I currently do not have access to my Windows PC or flight simulation hardware. Automated tests have passed, but real-world validation with Microsoft Flight Simulator 2024 and WinWing Orion 2 hardware remains pending.
+
+Live MSFS 2024 / Orion 2 validation is planned for the weekend of **12–13 December 2026** (schedule only — not a guarantee of results). Windows SEA/`--runtime-version` and NSIS packaging checks remain separate publication gates and must not be skipped.
+
+When a later v1.0.0 release is published, the planned public Windows artifacts remain the same packaging layout as today:
+
+- Standalone CLI: `WinwingVibration.exe`
+- NSIS launcher installer (embeds the `bridge-host` sidecar)
+
+Those binaries are expected to stay **unsigned** for that release (same approach as v0.1.0). Windows may show SmartScreen or similar warnings for unsigned community software. This repository does not advise bypassing Windows security protections. SHA-256 checksums may be published with the final files; none are invented here.
+
 - **March 23, 2026** — Initial private CLI prototype.
 - **July 17, 2026** — Development resumed for a public release, introducing the Desktop Launcher and numerous improvements.
-- **December 2026** — `v1.0.0` preparation on `develop/v1.0.0` (PR #2 reprise, security floor Node 22.24.0, SunRise SimConnect, HUD bank fix). See `docs/RELEASE_NOTES_v1.0.0.md`.
-- Functional on the hardware listed below (owner re-validation still required for v1)
+- **December 2026** — `v1.0.0` development on `develop/v1.0.0` (PR #2 reprise, Node 22.24.0 floor, SunRise SimConnect, HUD bank fix, Pass 3 / 3.1 reliability).
 - Desktop Launcher and Classic CLI share the same vibration engine.
 - **Not affiliated with, endorsed by, or supported by WinWing or Microsoft**
 - Compatibility is limited to the devices and grips that were actually tested
@@ -187,7 +204,7 @@ npm run build
 npm run build:cli
 ```
 
-Output: `dist/WinwingVibration.exe` (not committed to git). Builds use enhanced SEA with official Node 22. The build **fails closed** if the packaged executable does not report Node 22.23.4 or newer on the Node 22 line. Existing EXEs and installers are **not** patched by updating GitHub; rebuild and redistribute them on Windows. Because the build verifies the output by running it, run Windows-targeted builds on Windows.
+Output: `dist/WinwingVibration.exe` (not committed to git). Builds use enhanced SEA with official Node 22. The build **fails closed** if the packaged executable does not report Node **22.24.0** or newer on the Node 22 line (`>=22.24.0 <23`). Existing EXEs and installers are **not** patched by updating GitHub; rebuild and redistribute them on Windows. Because the build verifies the output by running it, run Windows-targeted builds on Windows.
 
 Build the launcher bridge-host sidecar (autonomous; no system Node.js at runtime):
 

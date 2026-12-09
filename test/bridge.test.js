@@ -161,7 +161,7 @@ describe('shared bridge runtime', () => {
     assert.equal(bridge.getState().status, 'stopped')
   })
 
-  it('updatePreferences while running applies without restart', async () => {
+  it('updatePreferences while running applies on the next HID tick', async () => {
     const bridge = createBridge({
       hid: createMockHid(),
       simconnect: createMockSimConnect(),
@@ -177,23 +177,21 @@ describe('shared bridge runtime', () => {
       engineRpm1: 8000,
       onGround: 0,
     })
+    bridge._internals.sendVibration()
     const before = bridge.getMotorIntensities()['F15EX L'] || 0
+    const computesBefore = bridge.getHapticComputeCount()
 
     const prefs = getDefaultBridgePreferences()
     prefs.profiles.aircraft.throttle.master.intensity = 50
     bridge.updatePreferences(prefs)
+    assert.equal(bridge.getHapticComputeCount(), computesBefore)
+    assert.equal(bridge.getMotorIntensities()['F15EX L'] || 0, before)
 
-    bridge.ingestSimSample({
-      engCombustion1: 1,
-      numberOfEngines: 1,
-      engineType: 1,
-      engineRpm1: 8000,
-      onGround: 0,
-    })
+    bridge._internals.sendVibration()
     const after = bridge.getMotorIntensities()['F15EX L'] || 0
 
     assert.ok(before > 0, 'expected engine vibration before scale')
-    assert.ok(after < before, 'master 50% should reduce output')
+    assert.ok(after < before, 'master 50% should reduce output on next tick')
     assert.equal(bridge.getState().preferences.profiles.aircraft.throttle.master.intensity, 50)
     assert.equal(bridge.isRunning(), true)
     await bridge.stop()

@@ -60,6 +60,8 @@ Coefficients are experimental. Do not claim in-flight realism.
 2. **Per device (pure):** `routePhysicsToDevice()` applies that device’s profile ceilings / Master.
 3. Combustion-off **does not** skip helicopter rotor cues while `ROTOR RPM PCT` shows rotation (autorotation), nor unpowered aero when `ENGINE TYPE` is glider.
 4. No haptic output unless core telemetry is fresh (see [`docs/TELEMETRY.md`](TELEMETRY.md)).
+5. Preference slider updates take effect on the **next HID tick** (~20 ms); they do not recompute physics by themselves.
+6. A late touchdown normal-velocity sample may refine the current pulse amplitude inside the association window without restarting the pulse clock.
 
 Reset Defaults in the launcher restores these values.
 

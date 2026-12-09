@@ -237,9 +237,11 @@ CommBus / WASM modules / camera APIs remain out of scope for this branch.
 
 ## Pass 3 — reliability and regression fixes
 
-Local reliability pass after an independent audit of `b35ae14`. **Not pushed to the public branch until the owner explicitly requests a publish.** Development preview — not a release.
+Reliability pass after an independent audit of `b35ae14`, published on `develop/v1.0.0` (see commits after `b35ae14`). Development preview — not a release.
 
 I currently do not have access to my Windows PC or flight simulation hardware. Automated tests have passed, but real-world validation with Microsoft Flight Simulator 2024 and WinWing Orion 2 hardware remains pending.
+
+Live hardware/simulator checks are planned for **12–13 December 2026** (intent only). Windows SEA runtime and NSIS verification remain separate gates.
 
 ### Fixes (no new features)
 
@@ -260,7 +262,7 @@ I currently do not have access to my Windows PC or flight simulation hardware. A
 
 | Check | Result |
 |-------|--------|
-| `npm test` CLI | **97** passed |
+| `npm test` CLI | **97** passed (at Pass 3 land) |
 | `npm test` launcher | **39** passed |
 | `npm run typecheck:launcher` | OK |
 | `npm --prefix apps/launcher run build` | OK |
@@ -269,3 +271,26 @@ I currently do not have access to my Windows PC or flight simulation hardware. A
 | `cargo check` | blocked (edition2024 / registry toolchain — environment limit) |
 
 Windows / MSFS / HID / SEA `--runtime-version` / NSIS validation remain **open**.
+
+---
+
+## Pass 3.1 — corrective mini-fix
+
+Small follow-up after review of Pass 3 (no new features).
+
+| Fix | Behaviour |
+|-----|-----------|
+| Delayed normal velocity | A credible `PLANE TOUCHDOWN NORMAL VELOCITY` arriving within 250 ms **refines** the existing pulse amplitude via `refineTouchdownPulse` (same `startTime` / `activeUntil`, decay re-evaluated). No second pulse. Identical pre-transition cache is ignored until the window closes. |
+| Session reset | `resetTouchdownSession()` clears ground edge, airborne VS, and pulse on core loss / aircraft / disconnect. First recovered on-ground frame is a baseline, not a synthetic landing. |
+| Preferences | `updatePreferences` stores validated prefs and emits state; physics runs on the next HID tick only. Master-off may zero motors immediately without a physics recompute. |
+
+### Automated results (Pass 3.1, development agent)
+
+| Check | Result |
+|-------|--------|
+| `npm test` CLI | **103** passed |
+| `npm test` launcher | **39** passed |
+| `typecheck` / launcher `build` | OK |
+| `npm audit` ×2 | 0 vulnerabilities reported |
+
+Still **not** a Windows/MSFS/HID validation. Development preview — not a release.

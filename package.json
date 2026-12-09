@@ -12,7 +12,7 @@
   "scripts": {
     "start": "node vibration.js",
     "test": "npm run test:cli && npm run test:launcher",
-    "test:cli": "node test/vibration-core.test.js && node --test test/bridge.test.js test/bridge-host-protocol.test.js test/telemetry.test.js test/intensity-hid.test.js test/secure-node.test.js test/simvars.test.js test/pass3-reliability.test.js",
+    "test:cli": "node test/vibration-core.test.js && node --test test/bridge.test.js test/bridge-host-protocol.test.js test/telemetry.test.js test/intensity-hid.test.js test/secure-node.test.js test/simvars.test.js test/pass3-reliability.test.js test/pass3.1-corrective.test.js",
     "test:launcher": "npm --prefix apps/launcher test",
     "test:bridge": "node --test test/bridge.test.js test/bridge-host-protocol.test.js test/telemetry.test.js test/intensity-hid.test.js test/secure-node.test.js test/simvars.test.js",
     "dev:launcher": "npm run build:bridge-host && npm --prefix apps/launcher run tauri:dev",
