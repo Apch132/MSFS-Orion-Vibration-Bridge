@@ -37,7 +37,7 @@ Defaults are **not** all 100%. They map former feel-unit peaks so the stock Airc
 | Flaps | jet ≤15 / piston ≤22 | 0..1 | 18 | 0 (off) | Blend of jet/piston peaks |
 | Stall | jet 70 / helo 25 | jet 1.0 / helo 0.45 | 70 | 56 | 70 feel; helo 25/0.45 |
 | Touchdown | `min(100, sink/6)` → factor `sink/600` | 0..1 | 100 | 100 | Hard landing can use full ceiling |
-| Ground roll | reserved | unused | 40 | 40 | UI reserved; not applied in compute yet |
+| Ground roll | `(GS/180)²` (+ optional surface roughness) | 0..1 while on ground, GS>10 kt | 40 | 40 | Engines-off taxi kept; no roll in flight |
 | Transonic | gaussian ≤55 (+supersonic) | 0..1 | 55 | 0 (off) | Peak ~55 feel-units |
 
 Reset Defaults in the launcher restores these values.

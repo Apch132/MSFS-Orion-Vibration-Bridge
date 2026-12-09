@@ -71,11 +71,12 @@ Launcher preferences are stored by Tauri Store at `%APPDATA%\community.winwing.m
 
 - **March 23, 2026** — Initial private CLI prototype.
 - **July 17, 2026** — Development resumed for a public release, introducing the Desktop Launcher and numerous improvements.
-- Functional on the hardware listed below
-- First public / community release (`v0.1.0`)
+- **December 2026** — `v1.0.0` preparation on `develop/v1.0.0` (PR #2 reprise, security floor Node 22.24.0, SunRise SimConnect, HUD bank fix). See `docs/RELEASE_NOTES_v1.0.0.md`.
+- Functional on the hardware listed below (owner re-validation still required for v1)
 - Desktop Launcher and Classic CLI share the same vibration engine.
 - **Not affiliated with, endorsed by, or supported by WinWing or Microsoft**
 - Compatibility is limited to the devices and grips that were actually tested
+- Community contributions credited in release notes (notably **bwood18** / **SkyRoboticsLLC** via [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2))
 
 ## Tested hardware
 
@@ -317,6 +318,6 @@ Pull requests that change feel curves should explain the motivation; please keep
 
 ## October 2026 Node.js security update
 
-Both the CLI and the Tauri launcher sidecar are packaged with `@yao-pkg/pkg --sea` to use stock Node.js rather than a patched pkg base binary. The source build requires Node 22.23.4+ (major 22 only). Each generated Windows `.exe` supports `--runtime-version`; the build checks that the **embedded** runtime is patched and fails if verification is not possible. The sidecar is checked before being copied into Tauri's `binaries` folder.
+Both the CLI and the Tauri launcher sidecar are packaged with `@yao-pkg/pkg --sea` (stock Node from nodejs.org). The source build requires **Node 22.24.0+** (major 22 only; December 2026 security release). Each generated Windows `.exe` supports `--runtime-version`; the build checks that the **embedded** runtime meets the same floor and fails if verification is not possible (including launch errors such as `EACCES` on non-Windows hosts). `ensure-bridge-host` re-verifies an existing sidecar and rebuilds when the check fails.
 
 **Windows release checklist:** install Node 22.23.4+ and dependencies using `npm ci`; run `npm test`, `npm run build:cli`, `npm run build:bridge-host`, `npm run typecheck:launcher`, `npm run build:launcher`, then test the packaged sidecar with `npm run smoke:bridge-host` during a live MSFS 2024 flight with supported hardware. Replace previously distributed CLI executables and NSIS installers. Merely updating Node on end-user machines does not change runtimes embedded in existing executables.

@@ -1,6 +1,6 @@
 {
   "name": "winwing-msfs2024-vibration",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Unofficial Windows utility that maps MSFS 2024 SimConnect telemetry to WinWing Orion 2 vibration motors over HID",
   "main": "vibration.js",
   "bin": "vibration.js",
