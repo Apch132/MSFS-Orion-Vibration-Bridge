@@ -69,8 +69,12 @@ function runPkg() {
     stdio: 'inherit',
     shell: false,
   })
-  if (result.status !== 0) {
-    process.exit(result.status || 1)
+  if (result.error) {
+    console.error(`[build:bridge-host] failed to launch pkg: ${result.error.message}`)
+    process.exit(1)
+  }
+  if (result.status === null || result.status !== 0) {
+    process.exit(result.status == null ? 1 : result.status)
   }
 }
 
@@ -82,7 +86,13 @@ function copySidecar() {
   ensureDir(path.dirname(DIST_NAMED))
   ensureDir(TAURI_BINARIES)
   const check = spawnSync(process.execPath, [path.join(__dirname, 'verify-packaged-runtime.js'), STAGING], { cwd: ROOT, stdio: 'inherit' })
-  if (check.status !== 0) process.exit(check.status || 1)
+  if (check.error) {
+    console.error(`[build:bridge-host] runtime verify failed to launch: ${check.error.message}`)
+    process.exit(1)
+  }
+  if (check.status === null || check.status !== 0) {
+    process.exit(check.status == null ? 1 : check.status)
+  }
   fs.copyFileSync(STAGING, DIST_NAMED)
   fs.copyFileSync(STAGING, TAURI_NAMED)
   const size = fs.statSync(TAURI_NAMED).size
