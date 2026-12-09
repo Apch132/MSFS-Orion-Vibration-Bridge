@@ -98,7 +98,7 @@ Windows may show SmartScreen or similar warnings for unsigned community software
 - Desktop Launcher and Classic CLI share the same vibration engine.
 - **Not affiliated with, endorsed by, or supported by WinWing or Microsoft**
 - Hardware support is limited to the listed devices and grips; live validation of v1.0.0 remains pending.
-- Community contributions credited in release notes (notably **bwood18** / **SkyRoboticsLLC** via [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2))
+- Community contributions credited in release notes (notably **[@bwood18](https://github.com/bwood18)** / **[@SkyRoboticsLLC](https://github.com/SkyRoboticsLLC)** via [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2))
 
 ## Supported hardware (tested with v0.1.0)
 
@@ -318,7 +318,7 @@ After many unsuccessful experiments, I studied the [Ursa Minor FFB](https://gith
 
 Once that missing piece was understood, the Orion 2 implementation worked as expected.
 
-The original Orion 2 support, vibration engine, SimConnect integration and Desktop Launcher were developed independently of Ursa Minor FFB. The v1.0.0 branch incorporates the launcher and configurable haptic improvements from [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2), credited to **bwood18** and **SkyRoboticsLLC**; the original Git author is preserved.
+The original Orion 2 support, vibration engine, SimConnect integration and Desktop Launcher were developed independently of Ursa Minor FFB. The v1.0.0 branch incorporates the launcher and configurable haptic improvements from [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2), credited to **[@bwood18](https://github.com/bwood18)** and **[@SkyRoboticsLLC](https://github.com/SkyRoboticsLLC)**; the original Git author is preserved.
 
 ## Contributing
 
