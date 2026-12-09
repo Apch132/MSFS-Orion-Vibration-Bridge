@@ -4,7 +4,7 @@ Unofficial Windows utility for driving vibration motors on supported WinWing Ori
 
 ## Compatibility
 
-This project is developed and tested on Microsoft Flight Simulator 2024.
+This project targets Microsoft Flight Simulator 2024. The v0.1.0 release was tested with the hardware listed below; live simulator and hardware validation of the v1.0.0 development branch is still pending.
 
 It relies on real-time telemetry provided through SimConnect.
 
@@ -14,7 +14,7 @@ Compatibility with other simulators, including previous Microsoft Flight Simulat
 >
 > The bridge is **aircraft-agnostic**.
 >
-> It uses standard Microsoft Flight Simulator SimConnect variables rather than aircraft-specific integrations. This means vibration effects work with virtually any aircraft that correctly exposes SimConnect data, regardless of the developer.
+> It uses standard Microsoft Flight Simulator SimConnect variables rather than aircraft-specific integrations. This allows the bridge to work across aircraft that expose the required SimConnect data. Effect availability and behaviour depend on the aircraft and its implementation of those variables.
 >
 > Whether you fly default aircraft or third-party add-ons, the bridge automatically adapts its effects based on the aircraft type (jet, piston, turboprop, or helicopter) and the available flight data.
 >
@@ -78,24 +78,26 @@ Full branch notes: [`patchnote.md`](patchnote.md) · prep notes: [`docs/RELEASE_
 
 I currently do not have access to my Windows PC or flight simulation hardware. Automated tests have passed, but real-world validation with Microsoft Flight Simulator 2024 and WinWing Orion 2 hardware remains pending.
 
-Live MSFS 2024 / Orion 2 validation is planned for the weekend of **12–13 December 2026** (schedule only — not a guarantee of results). Windows SEA/`--runtime-version` and NSIS packaging checks remain separate publication gates and must not be skipped.
+The latest reported development checks passed: **103 CLI tests and 39 launcher tests (142 total)**, launcher TypeScript typecheck and frontend build, with zero vulnerabilities reported by both npm audits. These results do not establish native Windows compatibility or flight-tested haptic behaviour.
 
-When a later v1.0.0 release is published, the planned public Windows artifacts remain the same packaging layout as today:
+Live MSFS 2024 / Orion 2 validation is planned for the weekend of **12–13 December 2026**. The intended v1.0.0 release may precede those live tests, with the outstanding validation clearly disclosed. Successful Windows builds, embedded SEA runtime verification and NSIS installation checks remain mandatory before distributing the binaries. The Rust/native Windows build has not yet been validated.
+
+The planned v1.0.0 release will provide two Windows downloads, once the packaging checks pass:
 
 - Standalone CLI: `WinwingVibration.exe`
 - NSIS launcher installer (embeds the `bridge-host` sidecar)
 
-Those binaries are expected to stay **unsigned** for that release (same approach as v0.1.0). Windows may show SmartScreen or similar warnings for unsigned community software. This repository does not advise bypassing Windows security protections. SHA-256 checksums may be published with the final files; none are invented here.
+Those binaries are expected to stay **unsigned** for that release (same approach as v0.1.0). Windows may show SmartScreen or similar warnings for unsigned community software. This repository does not advise bypassing Windows security protections. SHA-256 checksums will be generated from the final distributed files.
 
 - **March 23, 2026** — Initial private CLI prototype.
 - **July 17, 2026** — Development resumed for a public release, introducing the Desktop Launcher and numerous improvements.
 - **December 2026** — `v1.0.0` development on `develop/v1.0.0` (PR #2 reprise, Node 22.24.0 floor, SunRise SimConnect, HUD bank fix, Pass 3 / 3.1 reliability).
 - Desktop Launcher and Classic CLI share the same vibration engine.
 - **Not affiliated with, endorsed by, or supported by WinWing or Microsoft**
-- Compatibility is limited to the devices and grips that were actually tested
+- Hardware support is limited to the listed devices and grips; live validation of v1.0.0 remains pending.
 - Community contributions credited in release notes (notably **bwood18** / **SkyRoboticsLLC** via [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2))
 
-## Tested hardware
+## Supported hardware (tested with v0.1.0)
 
 | Item | Notes |
 |------|--------|
@@ -109,11 +111,11 @@ Other WinWing PIDs, grips, or bases are **not** claimed to work.
 
 ## Install from a release
 
-When a GitHub Release is published, download `WinwingVibration.exe`, connect the tested hardware, start MSFS 2024, then run the executable.
+Visit the [Releases page](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases) and choose the standalone `WinwingVibration.exe` or the NSIS Desktop Launcher installer. Connect supported hardware and start MSFS 2024. Check the release notes for version-specific validation status.
 
 Windows Defender / SmartScreen may warn about an **unsigned community binary**. That is expected until a signed release exists. Prefer building from source if you want to verify the code yourself.
 
-*(No release artifact is guaranteed to exist yet—check the repository Releases page.)*
+*The v1.0.0 development branch does not yet have published release binaries.*
 
 ## Usage
 
@@ -131,10 +133,10 @@ If hardware is plugged in later, the bridge periodically re-scans and opens newl
 
 ## How it works
 
-1. SimConnect streams selected aircraft variables each simulation frame.
-2. The bridge converts those values into haptic intensities (engine, aero, etc.).
-3. Intensities are sent as short HID output reports to the open WinWing devices.
-4. A ~50 Hz refresh loop keeps motors active (vibration stops if reports stop).
+1. SimConnect streams core aircraft variables and independent optional groups. The bridge prefers SunRise, then KittyHawk and FSX_SP2 as connection fallbacks.
+2. Incoming packets update the telemetry state; a ~50 Hz HID loop advances shared haptic physics once per tick, independent of simulator frame rate.
+3. Each device's preferences independently scale the shared effects before short HID output reports are sent.
+4. A core-only telemetry watchdog inhibits flight-driven vibrations when complete core data is missing or stale (approximately 2 seconds). Optional traffic cannot keep the watchdog fresh.
 
 **SimAppPro is not required** while this bridge is running. Close or avoid exclusive locks from other tools if a device fails to open.
 
@@ -167,27 +169,27 @@ Effects include:
 
 - Engine RPM per engine (piston / turboprop / jet)
 - Afterburner per engine (where SimVars are present)
-- Touchdown pulse (based on last airborne vertical speed, wall-clock decay)
-- Ground roll rumble while on the ground above 10 kt, with a quadratic ground-speed curve reaching its slider ceiling at 180 kt
+- Touchdown pulse (normal touchdown velocity when associated with the current landing, otherwise vertical-speed fallback; optional compression reinforcement and time-based decay)
+- Ground roll rumble above 10 kt on the ground, including with engines off; speed-based intensity with optional contact surface and skidding data
 - Landing gear transit and gear drag
 - Stall buffet
-- G-force buffet with an independent per-device intensity slider
+- G-force and transient acceleration buffet with an independent per-device intensity slider
 - Transonic / supersonic buffet
 - Speed brake routed to both throttle and joystick motors, with an independent per-device intensity slider
 - Flap buffet
-
-The Stall effect activates while the MSFS `STALL WARNING` boolean signal is active. The UI displays this warning as **On** or **Off**; the effect’s enable toggle and intensity slider control its haptic output.
-- Helicopter rotor rumble, ETL, and VRS cues
+- Helicopter rotor rumble (including autorotation), freewheel, ETL and heuristic VRS cues
 - Light APU vibration when engines are off
 
-Aircraft that do not expose a given SimVar will simply not produce that effect.
+The Stall effect activates while the MSFS `STALL WARNING` boolean signal is active. The UI displays this warning as **On** or **Off**; the effect’s enable toggle and intensity slider control its haptic output.
+
+Optional SimVars may be unavailable on some aircraft. Independent optional groups allow supported data to continue flowing and effects to use documented fallbacks where available. See [SDK SimVar matrix](docs/SDK_SIMVARS_MATRIX.md) and [haptic intensity notes](docs/INTENSITY.md).
 
 ## Install from source
 
 **Requirements**
 
 - Windows
-- [Node.js](https://nodejs.org/) **22.23.4 or newer within Node 22** (October 2026 security fixes; build uses enhanced SEA with `@yao-pkg/pkg`)
+- [Node.js](https://nodejs.org/) **22.24.0 or newer within Node 22** (`>=22.24.0 <23`; December 2026 security floor; build uses enhanced SEA with `@yao-pkg/pkg`)
 - MSFS 2024 installed (for SimConnect)
 - Compatible WinWing hardware connected
 
@@ -217,9 +219,10 @@ Output (not committed):
 - `dist/sidecars/bridge-host-x86_64-pc-windows-msvc.exe`
 - `apps/launcher/src-tauri/binaries/bridge-host-x86_64-pc-windows-msvc.exe`
 
-Build the desktop launcher (NSIS, embeds the sidecar):
+Build the desktop launcher (NSIS, embeds the sidecar; requires a compatible Rust toolchain):
 
 ```bash
+npm --prefix apps/launcher ci
 npm run build:launcher
 ```
 
@@ -259,7 +262,7 @@ npm run typecheck:launcher
 
 ```text
 MSFS → createBridge() → host stdout (≤15 Hz) → Tauri → launcher UI / HUD
-                 ↘ 50 Hz HID vibration (unchanged)
+                 ↘ ~50 Hz shared physics → per-device HID output
 ```
 
 - Without MSFS: launcher stays usable; SimConnect shows Disconnected / Connecting; HUD stays neutral.
@@ -314,7 +317,7 @@ After many unsuccessful experiments, I studied the [Ursa Minor FFB](https://gith
 
 Once that missing piece was understood, the Orion 2 implementation worked as expected.
 
-All Orion 2 support, vibration effects, SimConnect integration, Desktop Launcher, and application code were developed independently.
+The original Orion 2 support, vibration engine, SimConnect integration and Desktop Launcher were developed independently of Ursa Minor FFB. The v1.0.0 branch incorporates the launcher and configurable haptic improvements from [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2), credited to **bwood18** and **SkyRoboticsLLC**; the original Git author is preserved.
 
 ## Contributing
 
@@ -333,8 +336,12 @@ Pull requests that change feel curves should explain the motivation; please keep
 [MIT](./LICENSE) — Copyright (c) 2026 Apch132
 
 
-## October 2026 Node.js security update
+## Node.js security and Windows release checklist
 
 Both the CLI and the Tauri launcher sidecar are packaged with `@yao-pkg/pkg --sea` (stock Node from nodejs.org). The source build requires **Node 22.24.0+** (major 22 only; December 2026 security release). Each generated Windows `.exe` supports `--runtime-version`; the build checks that the **embedded** runtime meets the same floor and fails if verification is not possible (including launch errors such as `EACCES` on non-Windows hosts). `ensure-bridge-host` re-verifies an existing sidecar and rebuilds when the check fails.
 
-**Windows release checklist:** install Node 22.23.4+ and dependencies using `npm ci`; run `npm test`, `npm run build:cli`, `npm run build:bridge-host`, `npm run typecheck:launcher`, `npm run build:launcher`, then test the packaged sidecar with `npm run smoke:bridge-host` during a live MSFS 2024 flight with supported hardware. Replace previously distributed CLI executables and NSIS installers. Merely updating Node on end-user machines does not change runtimes embedded in existing executables.
+**Before distributing Windows binaries:** use stable Node.js `>=22.24.0 <23` and a compatible Rust toolchain on Windows x64; install dependencies with `npm ci` and `npm --prefix apps/launcher ci`; run `npm test`, `npm run typecheck:launcher`, `npm run build:cli`, `npm run build:bridge-host`, and `npm run build:launcher`. Verify the embedded runtime with `--runtime-version` on the final CLI, built sidecar and sidecar extracted by installing the final NSIS package. Check installation, launcher startup and shutdown, and generate SHA-256 checksums for both distributed EXEs. Do not distribute binaries if these packaging/runtime checks fail.
+
+**Live validation:** run `npm run smoke:bridge-host` during a real MSFS 2024 flight and verify the HUD, haptic effects, disconnect/stop behaviour and supported WinWing hardware. If v1.0.0 is distributed before these tests, the release notes must explicitly identify them as pending. Do not claim successful live validation prematurely.
+
+Merely updating Node on end-user machines does not change runtimes embedded in existing executables.
