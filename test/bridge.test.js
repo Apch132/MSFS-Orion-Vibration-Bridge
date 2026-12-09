@@ -52,11 +52,12 @@ function createMockSimConnect(options = {}) {
   } = options
   const handles = []
   const openAttempts = []
+  let sendCounter = 100
 
   return {
     Protocol: { FSX_SP2: 4, KittyHawk: 5, SunRise: 6 },
     SimConnectDataType: { FLOAT64: 1, STRING256: 9, STRING32: 6 },
-    SimConnectPeriod: { SIM_FRAME: 1 },
+    SimConnectPeriod: { NEVER: 0, SIM_FRAME: 3 },
     SimConnectConstants: { UNUSED: 0, OBJECT_ID_USER: 0 },
     openAttempts,
     open(_name, protocol) {
@@ -71,8 +72,14 @@ function createMockSimConnect(options = {}) {
           if (failDefIds.includes(defId)) {
             throw new Error(`bad definition ${defId}`)
           }
+          return ++sendCounter
         },
-        requestDataOnSimObject() {},
+        requestDataOnSimObject() {
+          return ++sendCounter
+        },
+        clearDataDefinition() {
+          return ++sendCounter
+        },
         on(event, fn) { handlers[event] = fn },
         removeAllListeners() {
           for (const key of Object.keys(handlers)) delete handlers[key]
@@ -251,8 +258,8 @@ describe('shared bridge runtime', () => {
     await sleep(50)
     const groups = bridge.getState().optionalGroups
     assert.equal(groups.contact_surface, 'disabled')
-    assert.equal(groups.accel, 'active')
-    assert.equal(groups.surface_global, 'active')
+    assert.equal(groups.accel, 'pending')
+    assert.equal(groups.surface_global, 'pending')
     await bridge.stop()
   })
 })

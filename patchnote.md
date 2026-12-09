@@ -232,3 +232,40 @@ CommBus / WASM modules / camera APIs remain out of scope for this branch.
 **Is:** a public **development branch** so the work can be reviewed and continued when Windows / MSFS / HID hardware are available again.
 
 **Is not:** an official release, a merge to `main`, a closing of PR #2, a tag, or a claim that Windows / simulator / hardware validation has been completed.
+
+---
+
+## Pass 3 — reliability and regression fixes
+
+Local reliability pass after an independent audit of `b35ae14`. **Not pushed to the public branch until the owner explicitly requests a publish.** Development preview — not a release.
+
+I currently do not have access to my Windows PC or flight simulation hardware. Automated tests have passed, but real-world validation with Microsoft Flight Simulator 2024 and WinWing Orion 2 hardware remains pending.
+
+### Fixes (no new features)
+
+| Area | Change |
+|------|--------|
+| Core watchdog | Haptic authorization uses **core-only** freshness (`_lastCoreDataAt`, monotonic clock). Optional packs cannot keep motors alive. Incomplete/invalid core frames do not refresh the watchdog. |
+| Safe emission | Central `hapticAllowed()`; preference updates while stale cannot revive motors; UI `stale` flag published explicitly. |
+| Exception correlation | Uses **packet `sendId`** returned by `node-simconnect` 4.2.1 `addToDataDefinition` / `requestDataOnSimObject`, mapped per session. Does **not** treat `RecvException.index` or numeric equality with defId as a group id. Uncorrelated exceptions leave groups intact. |
+| Dual-device physics | Physics/filters/touchdown advance **once per HID tick**; per-device routing is pure. Same pulse reaches joystick and throttle according to their ceilings. |
+| Touchdown timing | Air→ground transition object + short association window for `PLANE TOUCHDOWN NORMAL VELOCITY`; identical pre-transition cache is not treated as proof of the current landing. First already-on-ground sample does not fake a touchdown. |
+| Autorotation / glider | Combustion-off no longer skips rotor (or unpowered aero) when rotor/data still justify cues. Engines-off taxi + APU preserved. |
+| Session lifecycle | Generation id invalidates late open/close; listeners installed before definitions; optional cancel via `SimConnectPeriod.NEVER` + `clearDataDefinition` when available. |
+| HID test | Abort on bridge stop; always attempt zero in `finally`; manual test while already stopped remains allowed. |
+| Haptic cadence | SimConnect callbacks mutate state only; compute runs ≤1× per 20 ms HID tick (terminal counter for tests). |
+| Node gate | `parseNodeVersion` accepts only a whole stable `v?X.Y.Z` (rejects prerelease / junk / multi-line). |
+
+### Automated results (this pass, development agent)
+
+| Check | Result |
+|-------|--------|
+| `npm test` CLI | **97** passed |
+| `npm test` launcher | **39** passed |
+| `npm run typecheck:launcher` | OK |
+| `npm --prefix apps/launcher run build` | OK |
+| `npm audit` / launcher audit | **0** vulnerabilities reported |
+| `cargo audit` | warnings only (unic-\*, glib unsound, pin-project-lite yanked, …) |
+| `cargo check` | blocked (edition2024 / registry toolchain — environment limit) |
+
+Windows / MSFS / HID / SEA `--runtime-version` / NSIS validation remain **open**.

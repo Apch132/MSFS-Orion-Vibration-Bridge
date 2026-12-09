@@ -208,8 +208,8 @@ describe('ground-roll / touchdown / accel compute', () => {
       lastAccelMag: 0,
       lastRotAccelMag: 0,
       lastCompressionSum: null,
-      touchdownNormalConsumed: false,
-      touchdownNormalPending: false,
+      touchdownTransition: null,
+      touchdownAssociationMs: 250,
     }
   }
 
@@ -393,13 +393,19 @@ describe('ground-roll / touchdown / accel compute', () => {
     assert.equal(out['F16 JGRIP'], 0)
   })
 
-  it('consumes touchdown normal velocity only when pending', () => {
+  it('associates touchdown normal velocity only when it differs from pre-transition cache', () => {
     const tracker = createTouchdownTracker()
     tracker.prevOnGround = false
+    tracker.lastAirborneVertSpeedFpm = -50
     const meta = {
       ...baseMeta(),
-      touchdownNormalPending: true,
-      touchdownNormalConsumed: false,
+      touchdownTransition: {
+        atMono: 5000,
+        preTransitionNormalVelocity: 1,
+        compressionBaseline: 0,
+        normalApplied: false,
+        compressionApplied: false,
+      },
     }
     const out = computeMotorIntensities({
       state: {
@@ -415,13 +421,13 @@ describe('ground-roll / touchdown / accel compute', () => {
         gForce: 1,
       },
       preferences: getDefaultBridgePreferences(),
+      validatedPreferences: getDefaultBridgePreferences(),
       touchdown: tracker,
       nowMs: 5000,
       meta,
       deviceConfig,
     })
-    assert.equal(meta.touchdownNormalConsumed, true)
-    assert.equal(meta.touchdownNormalPending, false)
+    assert.equal(meta.touchdownTransition.normalApplied, true)
     assert.ok(out['F16 JGRIP'] > 0)
   })
 })

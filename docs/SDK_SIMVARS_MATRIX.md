@@ -114,10 +114,11 @@ Groups register/request separately (`OPTIONAL_GROUPS`). One definition exception
 
 | Concern | Behaviour |
 |---------|-----------|
-| Absent optional | `null` keys; group status `disabled`/`pending` |
+| Absent optional | `null` keys; group status `disabled`/`pending`/`stale` |
 | Valid zero | Kept (surface 0, RPM 0, compression 0, bool false) |
-| Stale core | Watchdog `SIM_STALE_MS=2000` zeros motors + resets transition caches |
-| Aircraft change | Reset touchdown, accel filters, compression, touchdown-normal consume flags |
-| Disconnect / quit | Close handle, clear optional groups, reset haptic transitions |
+| Stale core | Watchdog on **core only** `SIM_STALE_MS=2000` (monotonic); optional silence `OPTIONAL_STALE_MS=3000` nulls that pack only |
+| Exception correlation | `RecvException.sendId` ↔ sendId returned by `addToDataDefinition` / `requestDataOnSimObject` (node-simconnect 4.2.1). `index` is the bad parameter index — **not** a group id. Also: `getLastSentPacketID()`, `clearDataDefinition`, `SimConnectPeriod.NEVER` |
+| Aircraft change | Reset optional caches + haptic transitions; wait for new complete core |
+| Disconnect / quit / generation bump | Close handle, ignore stale callbacks, reset haptic transitions |
 
 Live MSFS/HID/HUD remain **owner publication gates**, not proven by this matrix.

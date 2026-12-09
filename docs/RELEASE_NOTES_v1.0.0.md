@@ -27,6 +27,14 @@
 - Node.js **≥ 22.24.0 < 23** to build from source.
 - MSFS 2024 for SimConnect; WinWing Orion 2 throttle/joystick for haptics.
 
+## Pass 3 reliability (local)
+
+- Core-only 2 s watchdog; optional packs cannot mask core loss; UI `stale` explicit.
+- Exception correlation via node-simconnect **sendId** packet map; `clearDataDefinition` / `NEVER` cancel when disabling a group.
+- Single shared physics tick + per-device routing; autorotation without combustion; touchdown association window.
+- Strict Node version parser (whole stable `22.x` only).
+- See root `patchnote.md` § Pass 3. **Not a release.**
+
 ## Limits / not yet proven on this branch
 
 - On Linux, `npm run build:bridge-host` can produce the Windows PE (`pkg --sea` pulls stock Node **22.24.0** from nodejs.org), but `--runtime-version` verification fails with `EACCES` (cannot exec PE). **Windows must confirm** embedded `v22.24.0` on CLI, sidecar, and NSIS payload.

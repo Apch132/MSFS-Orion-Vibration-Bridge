@@ -24,4 +24,5 @@ One line per notable path for the v1.0.0 preparation work.
 | `docs/RELEASE_NOTES_v1.0.0.md` | Pre-publication notes, credits, gates |
 | `test/secure-node.test.js` | Unit tests for Node security floor / verifier |
 | `test/simvars.test.js` | Protocol preference + optional haptic helpers |
+| `test/pass3-reliability.test.js` | Pass 3 regression: watchdog, sendId correlation, dual-device physics, cadence |
 | `apps/launcher/test/i18n-stick-hud.test.ts` | i18n, stick, wind, HUD attitude sign tests |

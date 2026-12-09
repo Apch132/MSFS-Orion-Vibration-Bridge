@@ -124,7 +124,18 @@ Helicopter detection: `CATEGORY` matches `/heli/i` **or** `ENGINE TYPE === 3`.
 
 Afterburner: approximate via `TURB ENG AFTERBURNER PCT ACTIVE` when the aircraft exposes it.
 
-Stale watchdog: if samples stop for ~2 s while connected, motors are zeroed and haptic transition caches reset until data resumes.
+### Freshness (Pass 3)
+
+| Signal | Clock | Timeout | Effect |
+|--------|-------|---------|--------|
+| Core floats | monotonic (`options.now`) | **2 s** (`SIM_STALE_MS`) | Motors zeroed; `stale: true` on UI snapshot; haptic forbidden until a new **complete** core frame |
+| Optional groups | monotonic | **3 s** (`OPTIONAL_STALE_MS`) | Group values → `null`, status `stale`; **does not** invalidate a healthy core |
+| Transport connected | — | — | Alone never authorizes vibration |
+
+Group status: `pending` (defined, awaiting first valid frame) → `active` → `disabled` (exception/sync fail) / `stale` (silence).  
+SimConnect exceptions correlate via **packet sendId** returned by node-simconnect 4.2.1 (not `index` / defId coincidence).
+
+UI snapshot `stale` is set when core is missing or older than 2 s — do not treat that snapshot as live.
 
 Parked (not requested): CONTACT POINT WATER DEPTH, WEAR AND TEAR OVERSTRESS_*, VORTEX RING STATE PROTECTION ASSISTANCE IMPACT — see matrix.
 

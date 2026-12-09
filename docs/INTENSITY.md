@@ -54,6 +54,13 @@ Defaults are **not** all 100%. They map former feel-unit peaks so the stock Airc
 
 Coefficients are experimental. Do not claim in-flight realism.
 
+### Pass 3 compute model
+
+1. **Once per HID tick (~50 Hz):** `computePhysicsFactors()` advances shared filters, touchdown transition, accel/rotation.
+2. **Per device (pure):** `routePhysicsToDevice()` applies that device’s profile ceilings / Master.
+3. Combustion-off **does not** skip helicopter rotor cues while `ROTOR RPM PCT` shows rotation (autorotation), nor unpowered aero when `ENGINE TYPE` is glider.
+4. No haptic output unless core telemetry is fresh (see [`docs/TELEMETRY.md`](TELEMETRY.md)).
+
 Reset Defaults in the launcher restores these values.
 
 ## Pipeline
