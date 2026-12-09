@@ -12,7 +12,13 @@ import {
   stickDisplayY,
   STICK_TRAVEL,
 } from '../src/ui/stick'
-import { windArrowAngleDeg, windArrowLengthPx } from '../src/ui/hud'
+import {
+  attitudeRotateDegrees,
+  horizonOffsetY,
+  pitchLadderMarkOffsetY,
+  windArrowAngleDeg,
+  windArrowLengthPx,
+} from '../src/ui/hud'
 import {
   getDefaultPreferences,
   validateAndMigratePreferences,
@@ -123,5 +129,35 @@ describe('HUD wind', () => {
 
   it('defaults include reverseStickY false', () => {
     assert.equal(getDefaultPreferences().appearance.reverseStickY, false)
+  })
+})
+
+describe('HUD attitude conventions (MFDconnect)', () => {
+  const px = 3.2
+
+  it('nose up (raw pitch < 0) moves the horizon down (+Y)', () => {
+    assert.ok(horizonOffsetY(-10, px) > 0)
+    assert.equal(horizonOffsetY(-10, px), 10 * px)
+  })
+
+  it('nose down (raw pitch > 0) moves the horizon up (−Y)', () => {
+    assert.ok(horizonOffsetY(10, px) < 0)
+    assert.equal(horizonOffsetY(10, px), -10 * px)
+  })
+
+  it('level attitude keeps a zero horizon offset', () => {
+    assert.equal(Math.abs(horizonOffsetY(0, px)), 0)
+  })
+
+  it('uses +rawBank so right roll (raw < 0) tilts the horizon left', () => {
+    assert.equal(attitudeRotateDegrees(-30), -30)
+    assert.equal(attitudeRotateDegrees(30), 30)
+    assert.equal(attitudeRotateDegrees(0), 0)
+  })
+
+  it('places climb ladder marks above the horizon (−Y relative)', () => {
+    assert.ok(pitchLadderMarkOffsetY(10, px) < 0)
+    assert.equal(pitchLadderMarkOffsetY(10, px), -10 * px)
+    assert.equal(pitchLadderMarkOffsetY(-10, px), 10 * px)
   })
 })

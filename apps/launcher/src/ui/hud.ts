@@ -26,6 +26,25 @@ function finite(n: number, fallback = 0): number {
 }
 
 /**
+ * Pilot-view attitude projection from raw SimConnect signs (MFDconnect 016 / HudAttitudeConventions).
+ * MSFS raw: pitch > 0 = nose DOWN; bank > 0 = left wing DOWN.
+ * Canvas: +Y downward; positive rotate() is clockwise.
+ */
+export function horizonOffsetY(rawPitchDegrees: number, pixelsPerDegree: number): number {
+  return -finite(rawPitchDegrees) * pixelsPerDegree
+}
+
+/** Attitude-layer rotation in degrees (clockwise positive). Uses +rawBank. */
+export function attitudeRotateDegrees(rawBankDegrees: number): number {
+  return finite(rawBankDegrees)
+}
+
+/** Pitch-ladder mark Y relative to the horizon (pilot degrees, up positive). */
+export function pitchLadderMarkOffsetY(pilotMarkDegrees: number, pixelsPerDegree: number): number {
+  return -finite(pilotMarkDegrees) * pixelsPerDegree
+}
+
+/**
  * Real flight-path / velocity vector from SimConnect incidence (α / β).
  * No invented offsets when data is unavailable.
  */
@@ -35,6 +54,7 @@ function flightPathOffset(flight: SmoothFlight): { x: number; y: number } | null
   const ias = finite(flight.indicatedAirspeedKts)
   if (ias < 30 && Math.abs(aoa) < 0.05 && Math.abs(beta) < 0.05) return null
   const px = 2.0
+  // Keep historical incidence mapping (verified against MFDconnect FPM relative to fixed aircraft).
   return { x: beta * px, y: -aoa * px }
 }
 
@@ -191,6 +211,8 @@ export function drawHud(
   const pitch = Math.max(-90, Math.min(90, finite(flight.pitchDeg)))
   const bank = Math.max(-180, Math.min(180, finite(flight.bankDeg)))
   const pitchPx = 3.2
+  const horizonY = horizonOffsetY(pitch, pitchPx)
+  const attitudeRotDeg = attitudeRotateDegrees(bank)
   const heading = finite(flight.headingDeg)
 
   drawCompassTape(ctx, cx, 6, cssW, heading, phosphor, dim)
@@ -201,18 +223,18 @@ export function drawHud(
   ctx.clip()
 
   ctx.translate(cx, cy)
-  ctx.rotate((-bank * Math.PI) / 180)
+  ctx.rotate((attitudeRotDeg * Math.PI) / 180)
 
   ctx.fillStyle = 'rgba(28, 70, 48, 0.35)'
-  ctx.fillRect(-cssW, -pitch * pitchPx, cssW * 2, cssH * 2)
+  ctx.fillRect(-cssW, horizonY, cssW * 2, cssH * 2)
   ctx.fillStyle = 'rgba(10, 22, 16, 0.55)'
-  ctx.fillRect(-cssW, -cssH * 2, cssW * 2, cssH * 2 - pitch * pitchPx)
+  ctx.fillRect(-cssW, -cssH * 2, cssW * 2, cssH * 2 + horizonY)
 
   ctx.strokeStyle = phosphor
   ctx.lineWidth = 1.25
   ctx.beginPath()
-  ctx.moveTo(-cssW, -pitch * pitchPx)
-  ctx.lineTo(cssW, -pitch * pitchPx)
+  ctx.moveTo(-cssW, horizonY)
+  ctx.lineTo(cssW, horizonY)
   ctx.stroke()
 
   ctx.font = '9px "IBM Plex Mono", monospace'
@@ -220,7 +242,7 @@ export function drawHud(
   ctx.textAlign = 'center'
   for (let p = -40; p <= 40; p += 10) {
     if (p === 0) continue
-    const y = -(p + pitch) * pitchPx
+    const y = horizonY + pitchLadderMarkOffsetY(p, pitchPx)
     if (Math.abs(y) > cssH * 0.36) continue
     const half = p % 20 === 0 ? 26 : 16
     ctx.strokeStyle = dim
@@ -233,7 +255,7 @@ export function drawHud(
   }
   ctx.restore()
 
-  // Roll scale + reference triangle
+  // Roll scale + reference triangle (same +rawBank sign as the attitude layer)
   ctx.strokeStyle = phosphor
   ctx.lineWidth = 1
   const bankR = Math.min(cssW, cssH) * 0.32
@@ -250,7 +272,7 @@ export function drawHud(
   }
   ctx.save()
   ctx.translate(cx, cy)
-  ctx.rotate((-bank * Math.PI) / 180)
+  ctx.rotate((attitudeRotDeg * Math.PI) / 180)
   ctx.beginPath()
   ctx.moveTo(0, -bankR + 1)
   ctx.lineTo(-4, -bankR + 9)
