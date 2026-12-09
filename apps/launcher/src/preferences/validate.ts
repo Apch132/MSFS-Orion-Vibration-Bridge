@@ -2,6 +2,7 @@ import { normalizeLocale } from '../i18n'
 import { getDefaultPreferences } from './defaults'
 import {
   CURRENT_SCHEMA_VERSION,
+  type DeviceId,
   EFFECT_KEYS,
   type ActiveProfile,
   type EffectSettings,
@@ -44,6 +45,24 @@ function normalizeProfile(raw: unknown, fallback: VibrationProfile): VibrationPr
   return out
 }
 
+function normalizeDeviceProfiles(
+  raw: unknown,
+  fallback: Record<DeviceId, VibrationProfile>,
+): Record<DeviceId, VibrationProfile> {
+  const src = isPlainObject(raw) ? raw : {}
+  const looksLegacy = EFFECT_KEYS.some((key) => key in src)
+  return {
+    throttle: normalizeProfile(
+      looksLegacy ? src : src.throttle,
+      fallback.throttle,
+    ),
+    joystick: normalizeProfile(
+      looksLegacy ? src : src.joystick,
+      fallback.joystick,
+    ),
+  }
+}
+
 function normalizeTheme(value: unknown, fallback: ThemePreference): ThemePreference {
   if (value === 'cockpit' || value === 'dark' || value === 'light' || value === 'system') {
     return value
@@ -63,7 +82,7 @@ function clampConfigWidth(value: unknown, fallback: number): number {
 }
 
 /**
- * Validate, clamp, fill missing fields, and migrate toward schema v1.
+ * Validate, clamp, fill missing fields, and migrate legacy shared profiles to per-device schema v2.
  * Unknown keys on the root object are ignored. Never throws.
  */
 export function validateAndMigratePreferences(raw: unknown): LauncherPreferences {
@@ -84,8 +103,8 @@ export function validateAndMigratePreferences(raw: unknown): LauncherPreferences
     ? Math.trunc(versionRaw)
     : 0
 
-  // Future: branch on version < CURRENT and transform.
-  // Today every known/unknown version is normalized into schema v1.
+  // Legacy flat profiles are copied to both devices by normalizeDeviceProfiles.
+  // Every known/unknown version is normalized into the current schema.
   void version
 
   const profilesRaw = isPlainObject(obj.profiles) ? obj.profiles : {}
@@ -94,10 +113,11 @@ export function validateAndMigratePreferences(raw: unknown): LauncherPreferences
 
   const migrated: LauncherPreferences = {
     schemaVersion: CURRENT_SCHEMA_VERSION,
+    autoStart: asBoolean(obj.autoStart, defaults.autoStart),
     activeProfile: normalizeActiveProfile(obj.activeProfile, defaults.activeProfile),
     profiles: {
-      aircraft: normalizeProfile(profilesRaw.aircraft, defaults.profiles.aircraft),
-      helicopter: normalizeProfile(profilesRaw.helicopter, defaults.profiles.helicopter),
+      aircraft: normalizeDeviceProfiles(profilesRaw.aircraft, defaults.profiles.aircraft),
+      helicopter: normalizeDeviceProfiles(profilesRaw.helicopter, defaults.profiles.helicopter),
     },
     appearance: {
       theme: normalizeTheme(appearanceRaw.theme, defaults.appearance.theme),

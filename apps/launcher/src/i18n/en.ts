@@ -9,6 +9,7 @@ export type MessageTree = {
   }
   window: {
     minimize: string
+    minimizeToTray: string
     maximize: string
     restore: string
     close: string
@@ -16,6 +17,8 @@ export type MessageTree = {
   bridge: {
     start: string
     stop: string
+    autoStart: string
+    autoStartTitle: string
     startTitle: string
     unavailableTitle: string
     runningFooter: string
@@ -50,8 +53,7 @@ export type MessageTree = {
     helpBody: string
     helpGear: string
     helpTouchdown: string
-    helpStallLight: string
-    helpStallHard: string
+    helpStall: string
     helpCeiling: string
     helpScale: string
     profileAircraft: string
@@ -69,6 +71,10 @@ export type MessageTree = {
     enableEffect: string
     masterHint: string
     ceilingHint: string
+    deviceConnected: string
+    deviceDisconnected: string
+    testDevice: string
+    testingDevice: string
   }
   effects: {
     master: string
@@ -77,6 +83,8 @@ export type MessageTree = {
     gear: string
     flaps: string
     stall: string
+    gForce: string
+    speedBrake: string
     touchdown: string
     groundRoll: string
     transonic: string
@@ -132,6 +140,7 @@ export const en: MessageTree = {
   },
   window: {
     minimize: 'Minimize',
+    minimizeToTray: 'Minimize to system tray',
     maximize: 'Maximize',
     restore: 'Restore',
     close: 'Close',
@@ -139,6 +148,8 @@ export const en: MessageTree = {
   bridge: {
     start: 'Start',
     stop: 'Stop',
+    autoStart: 'AutoStart',
+    autoStartTitle: 'Start the vibration bridge automatically when this launcher opens',
     startTitle: 'Start or stop the shared vibration bridge',
     unavailableTitle: 'Bridge runtime requires the Tauri desktop app',
     runningFooter: 'Bridge running — preference changes apply live',
@@ -173,8 +184,7 @@ export const en: MessageTree = {
     helpBody: 'The vibration engine automatically adapts intensity to the flight situation.',
     helpGear: 'Retracting gear: light vibration.',
     helpTouchdown: 'Hard landing: much stronger vibration.',
-    helpStallLight: 'Light stall: moderate vibration.',
-    helpStallHard: 'Deep stall: strong vibration.',
+    helpStall: 'Stall haptics activate while MSFS’s Stall Warning signal is active.',
     helpCeiling: 'Lowering a slider only limits that effect’s maximum power. Master scales every effect.',
     helpScale: 'HID scale: 0% = 0 · 50% ≈ 128 · 100% = 255',
     profileAircraft: 'Aircraft',
@@ -192,14 +202,20 @@ export const en: MessageTree = {
     enableEffect: 'Enable',
     masterHint: 'Final HID multiplier',
     ceilingHint: 'Ceiling ≈ {n} HID',
+    deviceConnected: 'Connected',
+    deviceDisconnected: 'Disconnected',
+    testDevice: 'Test',
+    testingDevice: 'Testing…',
   },
   effects: {
-    master: 'Master (global)',
+    master: 'Master (device)',
     engine: 'Engine',
     afterburner: 'Afterburner',
     gear: 'Gear',
     flaps: 'Flaps',
     stall: 'Stall',
+    gForce: 'G-force',
+    speedBrake: 'Speed Brake',
     touchdown: 'Touchdown',
     groundRoll: 'Ground roll',
     transonic: 'Transonic',

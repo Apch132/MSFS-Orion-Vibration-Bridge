@@ -62,7 +62,7 @@ Numeric fields are finite and bounded. Missing values use documented defaults (e
 | PLANE PITCH DEGREES | degrees | pitchDeg | HUD |
 | PLANE BANK DEGREES | degrees | bankDeg | HUD |
 | G FORCE | GForce | gForce | G / HUD / vibration |
-| INCIDENCE ALPHA | degrees | aoa | FPM / vibration |
+| INCIDENCE ALPHA | degrees | aoa | FPM |
 | INCIDENCE BETA | degrees | sideslipDeg | FPV |
 | AMBIENT WIND DIRECTION | degrees | windDirectionDeg | HUD wind |
 | AMBIENT WIND VELOCITY | knots | windVelocityKnots | HUD wind |

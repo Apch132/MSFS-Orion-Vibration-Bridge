@@ -3,11 +3,14 @@ import { PreferencesController } from '../preferences'
 import {
   EFFECT_KEYS,
   type ActiveProfile,
+  type DeviceId,
   type EffectKey,
   type LauncherPreferences,
   type LocaleCode,
   type SaveStatus,
   type ThemePreference,
+  DEVICE_IDS,
+  DEVICE_NAMES,
 } from '../preferences/types'
 import { formatMessage, getMessages, type MessageTree } from '../i18n'
 import {
@@ -27,7 +30,12 @@ import {
   resetFlightEvents,
   telemetryPanelHtml,
 } from './telemetry-panel'
-import { iconClose, iconMaximize, iconMinimize, iconRestore } from './window-chrome'
+import {
+  iconClose,
+  iconMaximize,
+  iconMinimize,
+  iconRestore,
+} from './window-chrome'
 
 function resolveTheme(theme: ThemePreference): Exclude<ThemePreference, 'system'> {
   if (theme !== 'system') return theme
@@ -92,6 +100,8 @@ export async function mountApp(
 
   let collapsed = loadCollapsed()
   let sliderPointerDown = false
+  const testingDeviceIds = new Set<DeviceId>()
+  let bridgeState: BridgeRuntimeState | null = bridge?.getState() ?? null
   let engineCount = 0
   let messages = getMessages(prefs.appearance.locale)
 
@@ -115,8 +125,16 @@ export async function mountApp(
           <button type="button" class="btn btn-primary" id="btn-engine" ${bridge?.isAvailable() ? '' : 'disabled'} title="${bridge?.isAvailable() ? messages.bridge.startTitle : messages.bridge.unavailableTitle}">
             ${messages.bridge.start}
           </button>
+          <label class="autostart-toggle" title="${messages.bridge.autoStartTitle}">
+            <span>${messages.bridge.autoStart}</span>
+            <span class="switch">
+              <input type="checkbox" id="autostart-toggle" aria-label="${messages.bridge.autoStart}" ${prefs.autoStart ? 'checked' : ''} ${bridge?.isAvailable() ? '' : 'disabled'} />
+              <span></span>
+            </span>
+          </label>
         </div>
         <div class="window-controls" role="group" aria-label="Window">
+          <button type="button" class="btn btn-primary btn-tray" id="btn-win-tray" title="${messages.window.minimizeToTray}" aria-label="${messages.window.minimizeToTray}" ${isTauri ? '' : 'disabled'}>${messages.window.minimizeToTray}</button>
           <button type="button" class="win-btn" id="btn-win-min" title="${messages.window.minimize}" aria-label="${messages.window.minimize}">${iconMinimize()}</button>
           <button type="button" class="win-btn" id="btn-win-max" title="${messages.window.maximize}" aria-label="${messages.window.maximize}">${iconMaximize()}</button>
           <button type="button" class="win-btn win-btn-close" id="btn-win-close" title="${messages.window.close}" aria-label="${messages.window.close}">${iconClose()}</button>
@@ -148,8 +166,7 @@ export async function mountApp(
                 <ul>
                   <li>${messages.config.helpGear}</li>
                   <li>${messages.config.helpTouchdown}</li>
-                  <li>${messages.config.helpStallLight}</li>
-                  <li>${messages.config.helpStallHard}</li>
+                  <li>${messages.config.helpStall}</li>
                 </ul>
                 <p>${messages.config.helpCeiling}</p>
                 <p class="intensity-help-scale">${messages.config.helpScale}</p>
@@ -234,10 +251,12 @@ export async function mountApp(
   let saveStatusEl = root.querySelector('#save-status') as HTMLElement
   let resetBtn = root.querySelector('#btn-reset') as HTMLButtonElement
   let engineBtn = root.querySelector('#btn-engine') as HTMLButtonElement
+  let autoStartToggle = root.querySelector('#autostart-toggle') as HTMLInputElement
   let simPill = root.querySelector('#sim-pill') as HTMLElement
   let simLabel = root.querySelector('#sim-label') as HTMLElement
   let bridgeFooter = root.querySelector('#bridge-footer') as HTMLElement
   let btnMin = root.querySelector('#btn-win-min') as HTMLButtonElement
+  let btnTray = root.querySelector('#btn-win-tray') as HTMLButtonElement
   let btnMax = root.querySelector('#btn-win-max') as HTMLButtonElement
   let btnClose = root.querySelector('#btn-win-close') as HTMLButtonElement
   let tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.tab'))
@@ -254,7 +273,7 @@ export async function mountApp(
   let maximized = false
   let lastSaveStatus: SaveStatus = controller.getSaveStatus()
   let splitterDragging = false
-  const DEFAULT_CONFIG_WIDTH = 360
+  const DEFAULT_CONFIG_WIDTH = 520
   const MIN_CONFIG_WIDTH = 240
   const MAX_CONFIG_WIDTH = 520
   const MIN_FLIGHT_WIDTH = 200
@@ -347,60 +366,96 @@ export async function mountApp(
   }
 
   function renderEffects(current: LauncherPreferences): void {
-    const profile = current.profiles[current.activeProfile]
-    effectList.innerHTML = EFFECT_KEYS.map((key) => {
-      const effect = profile[key]
-      const name = messages.effects[key]
+    effectList.innerHTML = DEVICE_IDS.map((deviceId) => {
+      const profile = current.profiles[current.activeProfile][deviceId]
+      const device = bridgeState?.devices.find((item) => item.id === deviceId)
+      const connected = device?.connected ?? false
       return `
-        <div class="effect-card" data-effect="${key}">
-          <div class="effect-row">
-            <span class="effect-name">${name}</span>
-            <div class="effect-controls">
-              <span class="effect-pct" title="${hidHint(key, effect.intensity)}">${Math.round(effect.intensity)}%</span>
-              <label class="switch" title="${messages.config.enableEffect} ${name}">
-                <input type="checkbox" data-role="enabled" ${effect.enabled ? 'checked' : ''} />
-                <span></span>
-              </label>
+        <section class="device-column" data-device="${deviceId}">
+          <header class="device-header">
+            <div>
+              <h3>${device?.name ?? DEVICE_NAMES[deviceId]}</h3>
+              <span class="device-status" data-connected="${connected}">${connected ? messages.config.deviceConnected : messages.config.deviceDisconnected}</span>
             </div>
+            <button type="button" class="btn device-test" data-role="test" ${!bridge?.isAvailable() || testingDeviceIds.has(deviceId) ? 'disabled' : ''}>
+              ${testingDeviceIds.has(deviceId) ? messages.config.testingDevice : messages.config.testDevice}
+            </button>
+          </header>
+          <div class="device-effects">
+            ${EFFECT_KEYS.map((key) => {
+              const effect = profile[key]
+              const name = messages.effects[key]
+              return `
+                <div class="effect-card" data-effect="${key}">
+                  <div class="effect-row">
+                    <span class="effect-name">${name}</span>
+                    <div class="effect-controls">
+                      <span class="effect-pct" title="${hidHint(key, effect.intensity)}">${Math.round(effect.intensity)}%</span>
+                      <label class="switch" title="${messages.config.enableEffect} ${name}">
+                        <input type="checkbox" data-role="enabled" ${effect.enabled ? 'checked' : ''} />
+                        <span></span>
+                      </label>
+                    </div>
+                  </div>
+                  <input
+                    class="slider"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    data-role="intensity"
+                    value="${effect.intensity}"
+                    ${effect.enabled ? '' : 'disabled'}
+                    title="${hidHint(key, effect.intensity)}"
+                  />
+                </div>
+              `
+            }).join('')}
           </div>
-          <input
-            class="slider"
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            data-role="intensity"
-            value="${effect.intensity}"
-            ${effect.enabled ? '' : 'disabled'}
-            title="${hidHint(key, effect.intensity)}"
-          />
-        </div>
+        </section>
       `
     }).join('')
   }
 
   function softSyncEffects(current: LauncherPreferences): void {
-    const profile = current.profiles[current.activeProfile]
-    for (const key of EFFECT_KEYS) {
-      const card = effectList.querySelector<HTMLElement>(`[data-effect="${key}"]`)
-      if (!card) continue
-      const effect = profile[key]
-      const pct = card.querySelector('.effect-pct')
-      const slider = card.querySelector<HTMLInputElement>('input[data-role="intensity"]')
-      const enabled = card.querySelector<HTMLInputElement>('input[data-role="enabled"]')
-      if (pct) {
-        pct.textContent = `${Math.round(effect.intensity)}%`
-        pct.setAttribute('title', hidHint(key, effect.intensity))
+    for (const deviceId of DEVICE_IDS) {
+      const profile = current.profiles[current.activeProfile][deviceId]
+      const column = effectList.querySelector<HTMLElement>(`[data-device="${deviceId}"]`)
+      const device = bridgeState?.devices.find((item) => item.id === deviceId)
+      const status = column?.querySelector<HTMLElement>('.device-status')
+      const test = column?.querySelector<HTMLButtonElement>('[data-role="test"]')
+      if (status) {
+        const connected = device?.connected ?? false
+        status.textContent = connected ? messages.config.deviceConnected : messages.config.deviceDisconnected
+        status.dataset.connected = String(connected)
       }
-      if (slider && document.activeElement !== slider) {
-        slider.value = String(effect.intensity)
-        slider.disabled = !effect.enabled
-        slider.title = hidHint(key, effect.intensity)
-      } else if (slider) {
-        slider.disabled = !effect.enabled
+      if (test) {
+        test.disabled = !bridge?.isAvailable() || testingDeviceIds.has(deviceId)
+        test.textContent = testingDeviceIds.has(deviceId)
+          ? messages.config.testingDevice
+          : messages.config.testDevice
       }
-      if (enabled && document.activeElement !== enabled) {
-        enabled.checked = effect.enabled
+      for (const key of EFFECT_KEYS) {
+        const card = column?.querySelector<HTMLElement>(`[data-effect="${key}"]`)
+        if (!card) continue
+        const effect = profile[key]
+        const pct = card.querySelector('.effect-pct')
+        const slider = card.querySelector<HTMLInputElement>('input[data-role="intensity"]')
+        const enabled = card.querySelector<HTMLInputElement>('input[data-role="enabled"]')
+        if (pct) {
+          pct.textContent = `${Math.round(effect.intensity)}%`
+          pct.setAttribute('title', hidHint(key, effect.intensity))
+        }
+        if (slider && document.activeElement !== slider) {
+          slider.value = String(effect.intensity)
+          slider.disabled = !effect.enabled
+          slider.title = hidHint(key, effect.intensity)
+        } else if (slider) {
+          slider.disabled = !effect.enabled
+        }
+        if (enabled && document.activeElement !== enabled) {
+          enabled.checked = effect.enabled
+        }
       }
     }
   }
@@ -409,6 +464,7 @@ export async function mountApp(
     applyTheme(current.appearance.theme)
     themeSelect.value = current.appearance.theme
     localeSelect.value = current.appearance.locale
+    autoStartToggle.checked = current.autoStart
     tele.reverseStick.checked = current.appearance.reverseStickY
     if (!collapsed.config && !collapsed.flight) {
       applyConfigWidth(current.appearance.configPanelWidthPx || DEFAULT_CONFIG_WIDTH)
@@ -457,6 +513,9 @@ export async function mountApp(
   }
 
   function syncBridgeUi(state: BridgeRuntimeState): void {
+    bridgeState = state
+    if (!sliderPointerDown) renderEffects(prefs)
+    else softSyncEffects(prefs)
     const running = state.status === 'running' || state.status === 'starting'
     engineBtn.textContent = running ? messages.bridge.stop : messages.bridge.start
     engineBtn.disabled = !bridge?.isAvailable() || state.status === 'starting' || state.status === 'stopping'
@@ -480,6 +539,11 @@ export async function mountApp(
       simConnected: false,
       simApplicationName: null,
       hidOpenCount: 0,
+      devices: DEVICE_IDS.map((id) => ({
+        id,
+        name: DEVICE_NAMES[id],
+        connected: false,
+      })),
     })
   }
 
@@ -541,10 +605,12 @@ export async function mountApp(
     saveStatusEl = root.querySelector('#save-status') as HTMLElement
     resetBtn = root.querySelector('#btn-reset') as HTMLButtonElement
     engineBtn = root.querySelector('#btn-engine') as HTMLButtonElement
+    autoStartToggle = root.querySelector('#autostart-toggle') as HTMLInputElement
     simPill = root.querySelector('#sim-pill') as HTMLElement
     simLabel = root.querySelector('#sim-label') as HTMLElement
     bridgeFooter = root.querySelector('#bridge-footer') as HTMLElement
     btnMin = root.querySelector('#btn-win-min') as HTMLButtonElement
+    btnTray = root.querySelector('#btn-win-tray') as HTMLButtonElement
     btnMax = root.querySelector('#btn-win-max') as HTMLButtonElement
     btnClose = root.querySelector('#btn-win-close') as HTMLButtonElement
     tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.tab'))
@@ -653,15 +719,35 @@ export async function mountApp(
 
     effectList.addEventListener('pointerdown', (event) => {
       const target = event.target as HTMLElement
-      if (target.dataset?.role === 'intensity') sliderPointerDown = true
+      if (target.dataset?.role === 'intensity') {
+        sliderPointerDown = true
+      }
+    })
+
+    effectList.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement
+      if (target.dataset.role !== 'test') return
+      const column = target.closest<HTMLElement>('[data-device]')
+      const deviceId = column?.dataset.device as DeviceId | undefined
+      if (!deviceId || !DEVICE_IDS.includes(deviceId) || !bridge?.isAvailable()) return
+
+      testingDeviceIds.add(deviceId)
+      softSyncEffects(prefs)
+      void bridge.testDevice(deviceId).catch((err) => {
+        testingDeviceIds.delete(deviceId)
+        softSyncEffects(prefs)
+        bridgeFooter.textContent = `${messages.bridge.errorPrefix} ${err instanceof Error ? err.message : String(err)}`
+      })
     })
 
     effectList.addEventListener('input', (event) => {
       const target = event.target as HTMLInputElement
       if (target.dataset.role !== 'intensity') return
       const card = target.closest<HTMLElement>('[data-effect]')
+      const column = target.closest<HTMLElement>('[data-device]')
       const key = card?.dataset.effect as EffectKey | undefined
-      if (!key) return
+      const deviceId = column?.dataset.device as DeviceId | undefined
+      if (!key || !deviceId || !DEVICE_IDS.includes(deviceId)) return
       const intensity = Number(target.value)
       const pct = card?.querySelector('.effect-pct')
       if (pct) {
@@ -678,9 +764,12 @@ export async function mountApp(
             ...current.profiles,
             [active]: {
               ...current.profiles[active],
-              [key]: {
-                ...current.profiles[active][key],
-                intensity,
+              [deviceId]: {
+                ...current.profiles[active][deviceId],
+                [key]: {
+                  ...current.profiles[active][deviceId][key],
+                  intensity,
+                },
               },
             },
           },
@@ -692,8 +781,10 @@ export async function mountApp(
       const target = event.target as HTMLInputElement
       if (target.dataset.role !== 'enabled') return
       const card = target.closest<HTMLElement>('[data-effect]')
+      const column = target.closest<HTMLElement>('[data-device]')
       const key = card?.dataset.effect as EffectKey | undefined
-      if (!key) return
+      const deviceId = column?.dataset.device as DeviceId | undefined
+      if (!key || !deviceId || !DEVICE_IDS.includes(deviceId)) return
       const enabled = target.checked
       controller.updatePreferences((current) => {
         const active = current.activeProfile
@@ -703,9 +794,12 @@ export async function mountApp(
             ...current.profiles,
             [active]: {
               ...current.profiles[active],
-              [key]: {
-                ...current.profiles[active][key],
-                enabled,
+              [deviceId]: {
+                ...current.profiles[active][deviceId],
+                [key]: {
+                  ...current.profiles[active][deviceId][key],
+                  enabled,
+                },
               },
             },
           },
@@ -730,6 +824,11 @@ export async function mountApp(
         console.error('[launcher] bridge start/stop failed:', err)
         bridgeFooter.textContent = `${messages.bridge.errorPrefix} ${err instanceof Error ? err.message : String(err)}`
       })
+    })
+
+    autoStartToggle.addEventListener('change', () => {
+      const autoStart = autoStartToggle.checked
+      controller.updatePreferences((current) => ({ ...current, autoStart }))
     })
 
     if (isTauri) {
@@ -769,6 +868,7 @@ export async function mountApp(
         })
       })()
     } else {
+      btnTray.disabled = true
       btnMin.disabled = true
       btnMax.disabled = true
       btnClose.disabled = true
@@ -780,6 +880,18 @@ export async function mountApp(
         }
       })
     }
+
+    btnTray.addEventListener('click', () => {
+      if (!isTauri) return
+      void (async () => {
+        try {
+          const { getCurrentWindow } = await import('@tauri-apps/api/window')
+          await getCurrentWindow().hide()
+        } catch (err) {
+          console.error('[launcher] failed to minimize to tray:', err)
+        }
+      })()
+    })
   }
 
   function applyLocale(locale: LocaleCode): void {
@@ -840,13 +952,38 @@ export async function mountApp(
   const unsubs: Array<() => void> = []
   if (bridge) {
     unsubs.push(bridge.onState(syncBridgeUi))
+    unsubs.push(bridge.onDeviceTested((deviceId) => {
+      testingDeviceIds.delete(deviceId)
+      softSyncEffects(prefs)
+    }))
     unsubs.push(bridge.onTelemetry(onTelemetry))
     unsubs.push(bridge.onFlightEvent((event) => {
       appendFlightEvent(tele.timeline, event, eventSession, messages)
     }))
-    unsubs.push(bridge.onError((message) => {
+    unsubs.push(bridge.onError((message, deviceId) => {
+      if (deviceId && DEVICE_IDS.includes(deviceId)) testingDeviceIds.delete(deviceId)
+      else testingDeviceIds.clear()
+      softSyncEffects(prefs)
       bridgeFooter.textContent = `${messages.bridge.errorPrefix} ${message}`
     }))
+  }
+
+  if (
+    isTauri &&
+    prefs.autoStart &&
+    bridge?.isAvailable() &&
+    bridge.getState().status === 'stopped'
+  ) {
+    void (async () => {
+      try {
+        await bridge.start(controller.getPreferences())
+        const { getCurrentWindow } = await import('@tauri-apps/api/window')
+        await getCurrentWindow().hide()
+      } catch (err) {
+        console.error('[launcher] auto-start failed:', err)
+        bridgeFooter.textContent = `${messages.bridge.errorPrefix} ${err instanceof Error ? err.message : String(err)}`
+      }
+    })()
   }
 
   raf = requestAnimationFrame(tick)

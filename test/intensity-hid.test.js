@@ -8,6 +8,158 @@ const { computeMotorIntensities } = require('../lib/bridge/compute')
 const { createTouchdownTracker } = require('../lib/vibration-core')
 const { DEVICE_CONFIG } = require('../lib/bridge/create-bridge')
 
+function groundRollOutput(groundSpeedKnots, onGround, enginesRunning = true) {
+  const prefs = getDefaultBridgePreferences()
+  prefs.profiles.aircraft.throttle.groundRoll.intensity = 100
+  const out = computeMotorIntensities({
+    state: {
+      numberOfEngines: 1,
+      engCombustion1: enginesRunning ? 1 : 0,
+      engineRpm1: 0,
+      engineType: 1,
+      onGround: onGround ? 1 : 0,
+      groundSpeedKnots,
+      stallWarning: 0,
+      gearLeftPct: 0,
+      gearRightPct: 0,
+      gearNosePct: 0,
+      gearPct: 0,
+      gForce: 1,
+      mach: 0.4,
+      airspeedKnots: 0,
+      flapsLeftPct: 0,
+      speedbrakePct: 0,
+      afterburnerPct1: 0,
+      afterburnerPct2: 0,
+      vertSpeedFpm: 0,
+      apuPctRpm: 0,
+    },
+    preferences: prefs,
+    touchdown: createTouchdownTracker(),
+    nowMs: 1000,
+    meta: { lastEngineType: -1, lastEnginesRunning: -1 },
+    deviceConfig: [DEVICE_CONFIG[0]],
+  })
+  return out['F15EX L']
+}
+
+function gForceOutput(gForce, { enabled = true, intensity = 100 } = {}) {
+  const prefs = getDefaultBridgePreferences()
+  prefs.profiles.aircraft.throttle.gForce = { enabled, intensity }
+  prefs.profiles.aircraft.throttle.engine.enabled = false
+  const out = computeMotorIntensities({
+    state: {
+      numberOfEngines: 1,
+      engCombustion1: 1,
+      engineRpm1: 0,
+      engineType: 1,
+      onGround: 0,
+      stallWarning: 0,
+      gearLeftPct: 0,
+      gearRightPct: 0,
+      gearNosePct: 0,
+      gearPct: 0,
+      gForce,
+      mach: 0.4,
+      airspeedKnots: 0,
+      flapsLeftPct: 0,
+      speedbrakePct: 0,
+      afterburnerPct1: 0,
+      afterburnerPct2: 0,
+      vertSpeedFpm: 0,
+      apuPctRpm: 0,
+    },
+    preferences: prefs,
+    touchdown: createTouchdownTracker(),
+    nowMs: 1000,
+    meta: { lastEngineType: -1, lastEnginesRunning: -1 },
+    deviceConfig: [DEVICE_CONFIG[0]],
+  })
+  return out['F15EX L']
+}
+
+function stallOutput(stallWarning) {
+  const prefs = getDefaultBridgePreferences()
+  prefs.profiles.aircraft.throttle.stall.intensity = 100
+  prefs.profiles.aircraft.throttle.engine.enabled = false
+  const out = computeMotorIntensities({
+    state: {
+      numberOfEngines: 1,
+      engCombustion1: 1,
+      engineRpm1: 0,
+      engineType: 1,
+      onGround: 0,
+      stallWarning,
+      gearLeftPct: 0,
+      gearRightPct: 0,
+      gearNosePct: 0,
+      gearPct: 0,
+      gForce: 1,
+      mach: 0.4,
+      airspeedKnots: 0,
+      flapsLeftPct: 0,
+      speedbrakePct: 0,
+      afterburnerPct1: 0,
+      afterburnerPct2: 0,
+      vertSpeedFpm: 0,
+      apuPctRpm: 0,
+    },
+    preferences: prefs,
+    touchdown: createTouchdownTracker(),
+    nowMs: 1000,
+    meta: { lastEngineType: -1, lastEnginesRunning: -1 },
+    deviceConfig: [DEVICE_CONFIG[0]],
+  })
+  return out['F15EX L']
+}
+
+function controlEffectOutput({
+  aileronInput = 0,
+  elevatorInput = 0,
+  speedbrakePct = 0,
+  airspeedKnots = 300,
+  effect = 'speedBrake',
+  enabled = true,
+  intensity = 100,
+} = {}) {
+  const prefs = getDefaultBridgePreferences()
+  for (const device of ['throttle', 'joystick']) {
+    prefs.profiles.aircraft[device][effect] = { enabled, intensity }
+    prefs.profiles.aircraft[device].engine.enabled = false
+  }
+  const out = computeMotorIntensities({
+    state: {
+      numberOfEngines: 1,
+      engCombustion1: 1,
+      engineRpm1: 0,
+      engineType: 1,
+      onGround: 0,
+      stallWarning: 0,
+      gearLeftPct: 0,
+      gearRightPct: 0,
+      gearNosePct: 0,
+      gearPct: 0,
+      gForce: 1,
+      mach: 0.4,
+      airspeedKnots,
+      aileronInput,
+      elevatorInput,
+      flapsLeftPct: 0,
+      speedbrakePct,
+      afterburnerPct1: 0,
+      afterburnerPct2: 0,
+      vertSpeedFpm: 0,
+      apuPctRpm: 0,
+    },
+    preferences: prefs,
+    touchdown: createTouchdownTracker(),
+    nowMs: 1000,
+    meta: { lastEngineType: -1, lastEnginesRunning: -1 },
+    deviceConfig: DEVICE_CONFIG,
+  })
+  return out
+}
+
 describe('HID intensity semantics', () => {
   it('maps slider 0 / 50 / 100% through a full dynamic factor', () => {
     const effect = { enabled: true, intensity: 0 }
@@ -22,6 +174,55 @@ describe('HID intensity semantics', () => {
 
   it('disabled effect contributes zero regardless of slider', () => {
     assert.equal(scaleEffect({ enabled: false, intensity: 100 }, 1), 0)
+  })
+
+  it('scales ground roll quadratically above 10 kt while on the ground', () => {
+    assert.equal(groundRollOutput(10, true), 0)
+    assert.ok(Math.abs(groundRollOutput(90, true) - 63.75) < 0.01)
+    assert.equal(groundRollOutput(180, true), 255)
+    assert.equal(groundRollOutput(300, true), 255)
+    assert.equal(groundRollOutput(90, false), 0)
+  })
+
+  it('produces ground-roll haptics with engines off', () => {
+    assert.ok(Math.abs(groundRollOutput(90, true, false) - 63.75) < 0.01)
+  })
+
+  it('scales and disables G-force buffet through its dedicated effect setting', () => {
+    assert.equal(gForceOutput(3), 0)
+    assert.equal(gForceOutput(4), 91.8)
+    assert.equal(gForceOutput(4, { intensity: 50 }), 45.9)
+    assert.equal(gForceOutput(4, { enabled: false }), 0)
+  })
+
+  it('activates Stall haptics when the MSFS warning flag is active', () => {
+    assert.equal(stallOutput(0), 0)
+    assert.equal(stallOutput(0.49), 0)
+    assert.equal(stallOutput(0.5), 255)
+  })
+
+  it('does not add haptics based on stick deflection', () => {
+    const roll = controlEffectOutput({ aileronInput: 1 })
+    const pitch = controlEffectOutput({ elevatorInput: -1 })
+    assert.equal(roll['F16 JGRIP'], 0)
+    assert.equal(pitch['F16 JGRIP'], 0)
+  })
+
+  it('scales speed-brake haptics through the per-device effect setting', () => {
+    assert.equal(controlEffectOutput({ speedbrakePct: 0 })['F15EX L'], 0)
+    const full = controlEffectOutput({ speedbrakePct: 100 })
+    assert.equal(full['F15EX L'], 255)
+    assert.equal(full['F16 JGRIP'], 255)
+    const half = controlEffectOutput({
+      speedbrakePct: 100,
+      intensity: 50,
+    })
+    assert.equal(half['F15EX L'], 127.5)
+    assert.equal(half['F16 JGRIP'], 127.5)
+    assert.equal(controlEffectOutput({
+      speedbrakePct: 100,
+      enabled: false,
+    })['F15EX L'], 0)
   })
 
   it('applies Master last and clamps to 255', () => {
@@ -40,7 +241,7 @@ describe('HID intensity semantics', () => {
 
   it('stall at 100% with master 100% can reach full HID', () => {
     const prefs = getDefaultBridgePreferences()
-    prefs.profiles.aircraft.stall.intensity = 100
+    prefs.profiles.aircraft.joystick.stall.intensity = 100
     const touchdown = createTouchdownTracker()
     const meta = { lastEngineType: -1, lastEnginesRunning: -1 }
     const out = computeMotorIntensities({
@@ -77,20 +278,25 @@ describe('HID intensity semantics', () => {
 
   it('default aircraft ceilings reconstruct historical feel peaks', () => {
     const prefs = getDefaultBridgePreferences()
-    const a = prefs.profiles.aircraft
+    const a = prefs.profiles.aircraft.throttle
     assert.equal(a.engine.intensity, 18)
     assert.equal(a.afterburner.intensity, 30)
     assert.equal(a.gear.intensity, 35)
     assert.equal(a.flaps.intensity, 18)
     assert.equal(a.stall.intensity, 70)
+    assert.equal(a.gForce.intensity, 100)
+    assert.equal(a.speedBrake.intensity, 100)
     assert.equal(a.transonic.intensity, 55)
     assert.equal(a.touchdown.intensity, 100)
+    assert.equal(a.groundRoll.intensity, 40)
     assert.equal(a.master.intensity, 100)
 
-    const h = prefs.profiles.helicopter
+    const h = prefs.profiles.helicopter.throttle
     assert.equal(h.engine.intensity, 40)
     assert.equal(h.gear.intensity, 45)
     assert.equal(h.stall.intensity, 56)
+    assert.equal(h.gForce.intensity, 100)
+    assert.equal(h.speedBrake.intensity, 100)
     assert.equal(h.afterburner.enabled, false)
     assert.equal(h.flaps.enabled, false)
     assert.equal(h.transonic.enabled, false)
@@ -134,7 +340,7 @@ describe('HID intensity semantics', () => {
 
   it('master 50% halves the summed HID contribution', () => {
     const prefs = getDefaultBridgePreferences()
-    prefs.profiles.aircraft.master.intensity = 50
+    prefs.profiles.aircraft.throttle.master.intensity = 50
     const touchdown = createTouchdownTracker()
     const meta = { lastEngineType: -1, lastEnginesRunning: -1 }
     const state = {
@@ -176,5 +382,42 @@ describe('HID intensity semantics', () => {
     })
     assert.ok(full['F15EX L'] > 0)
     assert.ok(Math.abs(half['F15EX L'] - full['F15EX L'] * 0.5) < 0.6)
+  })
+
+  it('applies independent effect settings to each device', () => {
+    const prefs = getDefaultBridgePreferences()
+    prefs.profiles.aircraft.throttle.engine.enabled = false
+    prefs.profiles.aircraft.joystick.engine.intensity = 100
+    const out = computeMotorIntensities({
+      state: {
+        numberOfEngines: 1,
+        engCombustion1: 1,
+        engineRpm1: 10000,
+        engineType: 1,
+        onGround: 0,
+        stallWarning: 0,
+        gearLeftPct: 0,
+        gearRightPct: 0,
+        gearNosePct: 0,
+        gearPct: 0,
+        gForce: 1,
+        mach: 0.4,
+        airspeedKnots: 100,
+        flapsLeftPct: 0,
+        speedbrakePct: 0,
+        afterburnerPct1: 0,
+        afterburnerPct2: 0,
+        vertSpeedFpm: 0,
+        apuPctRpm: 0,
+      },
+      preferences: prefs,
+      touchdown: createTouchdownTracker(),
+      nowMs: 1000,
+      meta: { lastEngineType: -1, lastEnginesRunning: -1 },
+      deviceConfig: DEVICE_CONFIG,
+    })
+    assert.equal(out['F15EX L'], 0)
+    assert.ok(out['F16 JGRIP'] > 0)
+    assert.ok(out['F16 JGRIP'] >= 255)
   })
 })

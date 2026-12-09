@@ -109,6 +109,23 @@ describe('shared bridge runtime', () => {
     assert.equal(bridge.isRunning(), false)
   })
 
+  it('tests a requested device while the bridge is stopped', async () => {
+    const hid = createMockHid()
+    const bridge = createBridge({
+      hid,
+      simconnect: createMockSimConnect(),
+      autoConnectSim: false,
+    })
+
+    const tested = await bridge.testDevice('throttle')
+    assert.deepEqual(tested, { id: 'throttle', name: 'Throttle Base II' })
+    assert.ok(hid.writes.length > 4)
+    assert.ok(hid.writes.every((write) => write.path === 'mock://48484'))
+    assert.ok(hid.writes.slice(0, -2).every(({ packet }) => packet[8] === 180))
+    assert.deepEqual(hid.writes.slice(-2).map(({ packet }) => packet[8]), [0, 0])
+    await assert.rejects(bridge.testDevice('unknown'), /Unknown WinWing device/)
+  })
+
   it('reports Running then Stopped through getState', async () => {
     const bridge = createBridge({
       hid: createMockHid(),
@@ -141,7 +158,7 @@ describe('shared bridge runtime', () => {
     const before = bridge.getMotorIntensities()['F15EX L'] || 0
 
     const prefs = getDefaultBridgePreferences()
-    prefs.profiles.aircraft.master.intensity = 50
+    prefs.profiles.aircraft.throttle.master.intensity = 50
     bridge.updatePreferences(prefs)
 
     bridge.ingestSimSample({
@@ -155,7 +172,7 @@ describe('shared bridge runtime', () => {
 
     assert.ok(before > 0, 'expected engine vibration before scale')
     assert.ok(after < before, 'master 50% should reduce output')
-    assert.equal(bridge.getState().preferences.profiles.aircraft.master.intensity, 50)
+    assert.equal(bridge.getState().preferences.profiles.aircraft.throttle.master.intensity, 50)
     assert.equal(bridge.isRunning(), true)
     await bridge.stop()
   })

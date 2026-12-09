@@ -6,6 +6,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import type { LauncherPreferences } from './preferences/types'
+import { DEVICE_IDS, DEVICE_NAMES, type DeviceId } from './preferences/types'
 import {
   asFlightEvent,
   asTelemetrySnapshot,
@@ -20,7 +21,18 @@ export type BridgeRuntimeState = {
   simConnected: boolean
   simApplicationName: string | null
   hidOpenCount: number
+  devices: BridgeDevice[]
   version?: string
+}
+
+export type BridgeDevice = {
+  id: DeviceId
+  name: string
+  connected: boolean
+}
+
+function defaultDevices(): BridgeDevice[] {
+  return DEVICE_IDS.map((id) => ({ id, name: DEVICE_NAMES[id], connected: false }))
 }
 
 function asBridgeState(value: unknown): BridgeRuntimeState | null {
@@ -42,6 +54,19 @@ function asBridgeState(value: unknown): BridgeRuntimeState | null {
     simApplicationName:
       typeof raw.simApplicationName === 'string' ? raw.simApplicationName : null,
     hidOpenCount: Number(raw.hidOpenCount || 0),
+    devices: Array.isArray(raw.devices)
+      ? raw.devices.flatMap((item): BridgeDevice[] => {
+          if (!item || typeof item !== 'object') return []
+          const device = item as Record<string, unknown>
+          if (!DEVICE_IDS.includes(device.id as DeviceId)) return []
+          const id = device.id as DeviceId
+          return [{
+            id,
+            name: typeof device.name === 'string' ? device.name : DEVICE_NAMES[id],
+            connected: Boolean(device.connected),
+          }]
+        })
+      : defaultDevices(),
     version: typeof raw.version === 'string' ? raw.version : undefined,
   }
 }
@@ -51,13 +76,15 @@ export type BridgeEvent =
   | { event: 'preferencesUpdated'; preferences: LauncherPreferences; state: BridgeRuntimeState }
   | { event: 'telemetry'; payload: TelemetrySnapshot }
   | { event: 'event'; payload: FlightEvent }
+  | { event: 'deviceTested'; deviceId: DeviceId }
   | { event: 'log'; level: string; message: string }
-  | { event: 'error'; message: string }
+  | { event: 'error'; message: string; deviceId?: DeviceId }
   | { event: 'pong' | 'shutdownComplete' }
   | { event: string; [key: string]: unknown }
 
 type StateListener = (state: BridgeRuntimeState) => void
-type ErrorListener = (message: string) => void
+type ErrorListener = (message: string, deviceId?: DeviceId) => void
+type DeviceTestListener = (deviceId: DeviceId) => void
 type TelemetryListener = (telemetry: TelemetrySnapshot) => void
 type FlightEventListener = (event: FlightEvent) => void
 
@@ -67,6 +94,7 @@ const DEFAULT_STATE: BridgeRuntimeState = {
   simConnected: false,
   simApplicationName: null,
   hidOpenCount: 0,
+  devices: defaultDevices(),
 }
 
 export class LauncherBridgeClient {
@@ -77,6 +105,7 @@ export class LauncherBridgeClient {
   private readonly errorListeners = new Set<ErrorListener>()
   private readonly telemetryListeners = new Set<TelemetryListener>()
   private readonly flightEventListeners = new Set<FlightEventListener>()
+  private readonly deviceTestListeners = new Set<DeviceTestListener>()
   private available = false
 
   isAvailable(): boolean {
@@ -111,6 +140,11 @@ export class LauncherBridgeClient {
   onError(listener: ErrorListener): () => void {
     this.errorListeners.add(listener)
     return () => this.errorListeners.delete(listener)
+  }
+
+  onDeviceTested(listener: DeviceTestListener): () => void {
+    this.deviceTestListeners.add(listener)
+    return () => this.deviceTestListeners.delete(listener)
   }
 
   async connect(): Promise<void> {
@@ -153,6 +187,11 @@ export class LauncherBridgeClient {
     await invoke('bridge_update_preferences', { preferences })
   }
 
+  async testDevice(deviceId: DeviceId): Promise<void> {
+    this.assertAvailable()
+    await invoke('bridge_test_device', { deviceId })
+  }
+
   async dispose(): Promise<void> {
     if (this.unlisten) {
       this.unlisten()
@@ -161,6 +200,7 @@ export class LauncherBridgeClient {
     this.stateListeners.clear()
     this.telemetryListeners.clear()
     this.flightEventListeners.clear()
+    this.deviceTestListeners.clear()
     this.errorListeners.clear()
     if (!this.available) return
 
@@ -190,8 +230,9 @@ export class LauncherBridgeClient {
 
   private handleEvent(payload: BridgeEvent): void {
     if (payload.event === 'error') {
-      const message = String((payload as { message?: string }).message || 'bridge error')
-      for (const listener of this.errorListeners) listener(message)
+      const error = payload as { message?: string; deviceId?: DeviceId }
+      const message = String(error.message || 'bridge error')
+      for (const listener of this.errorListeners) listener(message, error.deviceId)
       if (this.telemetry.connection.simconnect === 'connected') {
         this.setTelemetry({
           ...this.telemetry,
@@ -201,6 +242,14 @@ export class LauncherBridgeClient {
             simconnect: 'error',
           },
         })
+      }
+      return
+    }
+
+    if (payload.event === 'deviceTested') {
+      const deviceId = (payload as { deviceId?: DeviceId }).deviceId
+      if (deviceId && DEVICE_IDS.includes(deviceId)) {
+        for (const listener of this.deviceTestListeners) listener(deviceId)
       }
       return
     }

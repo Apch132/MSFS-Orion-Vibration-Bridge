@@ -54,6 +54,11 @@ describe('telemetry normalization', () => {
     assert.equal(normalizeHeadingDeg(359.96) >= 0, true)
   })
 
+  it('normalizes the stall warning boolean for the UI', () => {
+    assert.equal(buildTelemetrySnapshot({ stallWarning: 0 }).aircraftState.stallWarning, false)
+    assert.equal(buildTelemetrySnapshot({ stallWarning: 1 }).aircraftState.stallWarning, true)
+  })
+
   it('bounds control axes', () => {
     assert.equal(normalizeAxis(-5), -1)
     assert.equal(normalizeAxis(0.25), 0.25)
@@ -259,6 +264,34 @@ describe('telemetry publisher rate limit', () => {
     t = 50
     assert.equal(pub.maybePublish(a), null)
     assert.equal(telemetryChangedSignificantly(a, a), false)
+  })
+
+  it('publishes stall warning state transitions', () => {
+    const previous = buildTelemetrySnapshot({ stallWarning: 0 })
+    const next = buildTelemetrySnapshot({ stallWarning: 1 })
+    assert.equal(previous.aircraftState.stallWarning, false)
+    assert.equal(next.aircraftState.stallWarning, true)
+    assert.equal(telemetryChangedSignificantly(previous, next), true)
+  })
+
+  it('publishes stall-warning transitions immediately despite the rate limit', () => {
+    let t = 1000
+    const pub = createTelemetryPublisher({ intervalMs: 100, now: () => t })
+    const off = buildTelemetrySnapshot(
+      { stallWarning: 0 },
+      { simConnected: true },
+    )
+    const on = buildTelemetrySnapshot(
+      { stallWarning: 1 },
+      { simConnected: true },
+    )
+
+    assert.ok(pub.maybePublish(off))
+    t = 1010
+    assert.equal(pub.maybePublish(on), null)
+    assert.equal(pub.maybePublish(on, true)?.aircraftState.stallWarning, true)
+    t = 1020
+    assert.equal(pub.maybePublish(off, true)?.aircraftState.stallWarning, false)
   })
 })
 
