@@ -1,9 +1,10 @@
-/** Shared preference types for the desktop launcher (schema v1). */
+/** Shared preference types for the desktop launcher (schema v2). */
 
 import type { LocaleCode } from '../i18n'
 
 export type ThemePreference = 'cockpit' | 'dark' | 'light' | 'system'
 export type ActiveProfile = 'aircraft' | 'helicopter'
+export type DeviceId = 'throttle' | 'joystick'
 export type { LocaleCode }
 
 export type EffectSettings = {
@@ -23,17 +24,20 @@ export type VibrationProfile = {
   gear: EffectSettings
   flaps: EffectSettings
   stall: EffectSettings
+  gForce: EffectSettings
+  speedBrake: EffectSettings
   touchdown: EffectSettings
   groundRoll: EffectSettings
   transonic: EffectSettings
 }
 
 export type LauncherPreferences = {
-  schemaVersion: 1
+  schemaVersion: 2
+  autoStart: boolean
   activeProfile: ActiveProfile
   profiles: {
-    aircraft: VibrationProfile
-    helicopter: VibrationProfile
+    aircraft: Record<DeviceId, VibrationProfile>
+    helicopter: Record<DeviceId, VibrationProfile>
   }
   appearance: {
     theme: ThemePreference
@@ -60,6 +64,8 @@ export const EFFECT_KEYS: EffectKey[] = [
   'gear',
   'flaps',
   'stall',
+  'gForce',
+  'speedBrake',
   'touchdown',
   'groundRoll',
   'transonic',
@@ -69,4 +75,9 @@ export type SaveStatus = 'Saved' | 'Saving…' | 'Error'
 
 export const PREFERENCES_STORE_FILE = 'launcher-preferences.json'
 export const PREFERENCES_STORE_KEY = 'preferences'
-export const CURRENT_SCHEMA_VERSION = 1 as const
+export const DEVICE_IDS: DeviceId[] = ['throttle', 'joystick']
+export const DEVICE_NAMES: Record<DeviceId, string> = {
+  throttle: 'Throttle Base II',
+  joystick: 'Joystick Base 2',
+}
+export const CURRENT_SCHEMA_VERSION = 2 as const

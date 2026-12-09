@@ -1,6 +1,6 @@
 import { detectSystemLocale } from '../i18n'
-import type { EffectSettings, LauncherPreferences, VibrationProfile } from './types'
-import { CURRENT_SCHEMA_VERSION } from './types'
+import type { DeviceId, EffectSettings, LauncherPreferences, VibrationProfile } from './types'
+import { CURRENT_SCHEMA_VERSION, DEVICE_IDS } from './types'
 
 function effect(intensity = 100, enabled = true): EffectSettings {
   return { enabled, intensity }
@@ -18,6 +18,8 @@ function defaultAircraftProfile(): VibrationProfile {
     gear: effect(35),
     flaps: effect(18),
     stall: effect(70),
+    gForce: effect(100),
+    speedBrake: effect(100),
     touchdown: effect(100),
     groundRoll: effect(40),
     transonic: effect(55),
@@ -32,26 +34,35 @@ function defaultHelicopterProfile(): VibrationProfile {
     gear: effect(45),
     flaps: effect(0, false),
     stall: effect(56),
+    gForce: effect(100),
+    speedBrake: effect(100),
     touchdown: effect(100),
     groundRoll: effect(40),
     transonic: effect(0, false),
   }
 }
 
+function forEachDevice(profile: VibrationProfile): Record<DeviceId, VibrationProfile> {
+  return Object.fromEntries(
+    DEVICE_IDS.map((id) => [id, structuredClone(profile)]),
+  ) as Record<DeviceId, VibrationProfile>
+}
+
 /** Single source of truth for launcher preference defaults (not used by CLI). */
 export function getDefaultPreferences(): LauncherPreferences {
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
+    autoStart: false,
     activeProfile: 'aircraft',
     profiles: {
-      aircraft: defaultAircraftProfile(),
-      helicopter: defaultHelicopterProfile(),
+      aircraft: forEachDevice(defaultAircraftProfile()),
+      helicopter: forEachDevice(defaultHelicopterProfile()),
     },
     appearance: {
       theme: 'cockpit',
       locale: detectSystemLocale(),
       reverseStickY: false,
-      configPanelWidthPx: 360,
+      configPanelWidthPx: 520,
     },
   }
 }

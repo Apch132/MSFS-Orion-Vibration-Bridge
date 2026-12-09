@@ -32,6 +32,8 @@ The recommended interface for most users, with:
 - live SimConnect telemetry;
 - fighter-inspired HUD;
 - Aircraft and Helicopter vibration profiles;
+- optional AutoStart to start the vibration bridge when the launcher opens;
+- a system-tray button and tray icon for hiding/restoring the launcher while keeping the bridge running;
 - local preferences;
 - standalone Windows runtime with no Node.js required.
 
@@ -63,7 +65,7 @@ The original lightweight console interface remains available for:
 | Runtime dependency | Node.js (source) or packaged CLI exe | None (sidecar embedded in the installer) |
 | Best for | VR, minimal footprint, diagnostics | Desktop tuning with live HUD and telemetry |
 
-Launcher preferences live under the Windows app data directory for identifier `community.winwing.msfs2024-vibration-bridge` (managed by Tauri / the Store plugin). They are **never** read by the CLI and are not stored in the git repository.
+Launcher preferences are stored by Tauri Store at `%APPDATA%\community.winwing.msfs2024-vibration-bridge\launcher-preferences.json`. Open `%APPDATA%\community.winwing.msfs2024-vibration-bridge` in File Explorer to find the file. The JSON contains a top-level `preferences` entry. Older or partially missing settings are normalized and filled from defaults when loaded; malformed or unreadable files fall back to defaults. Preferences are **never** read by the CLI and are not stored in the git repository.
 
 ## Project status
 
@@ -124,7 +126,11 @@ This program does not send flight data over the Internet. It only uses local Sim
 
 Effects are a **haptic interpretation** of available SimVars, not certified flight fidelity.
 
-**Intensity sliders (launcher)** map to the real HID motor byte:
+The launcher has a separate column for each supported base. Configure each effect independently per device; the same effect can be enabled on one base, both bases, or neither. Settings remain independent across Aircraft and Helicopter profiles. Existing saved settings are migrated to both devices unchanged.
+
+Each device column shows its detected name and connection state. Its **Test** button sends a brief pulse directly to that base, including while the bridge is stopped.
+
+**Intensity sliders (launcher)** map to the real HID motor byte for that device:
 
 | Slider | HID byte |
 |--------|----------|
@@ -144,12 +150,15 @@ Effects include:
 - Engine RPM per engine (piston / turboprop / jet)
 - Afterburner per engine (where SimVars are present)
 - Touchdown pulse (based on last airborne vertical speed, wall-clock decay)
+- Ground roll rumble while on the ground above 10 kt, with a quadratic ground-speed curve reaching its slider ceiling at 180 kt
 - Landing gear transit and gear drag
 - Stall buffet
-- G-force buffet
+- G-force buffet with an independent per-device intensity slider
 - Transonic / supersonic buffet
-- Speed brake
+- Speed brake routed to both throttle and joystick motors, with an independent per-device intensity slider
 - Flap buffet
+
+The Stall effect activates while the MSFS `STALL WARNING` boolean signal is active. The UI displays this warning as **On** or **Off**; the effect’s enable toggle and intensity slider control its haptic output.
 - Helicopter rotor rumble, ETL, and VRS cues
 - Light APU vibration when engines are off
 
@@ -250,17 +259,12 @@ Requires MSFS 2024 in a flight for a full SimConnect pass (exit code `4` if the 
 
 ## Planned features
 
-The following are planned improvements only (not available yet):
+The system tray provides **Open** and **Quit** actions. The title-bar tray button hides the launcher without stopping the bridge; left-clicking the tray icon or choosing **Open** restores it. AutoStart also hides the launcher after starting the bridge.
 
-- Silent bridge-host startup when launched from the Desktop Launcher.
-- Optional Windows system tray support.
-- Configurable launcher close behavior:
-  - Exit application
-  - Minimize to tray
-- Tray menu:
-  - Open
-  - Start / Stop bridge
-  - Exit
+Planned tray improvements:
+
+- Configurable launcher close behavior (exit or minimize to tray).
+- Start / Stop bridge actions in the tray menu.
 
 ## Known limitations
 

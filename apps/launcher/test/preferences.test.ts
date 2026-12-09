@@ -18,19 +18,39 @@ describe('launcher preferences', () => {
     const prefs = await controller.loadPreferences()
     assert.deepEqual(prefs, getDefaultPreferences())
     assert.equal(prefs.appearance.theme, 'cockpit')
+    assert.equal(prefs.autoStart, false)
+  })
+
+  it('ignores the removed stall warning threshold in stored preferences', () => {
+    const prefs = getDefaultPreferences()
+    const legacy = {
+      ...prefs,
+      profiles: {
+        ...prefs.profiles,
+        aircraft: {
+          ...prefs.profiles.aircraft,
+          throttle: {
+            ...prefs.profiles.aircraft.throttle,
+            stallWarningThreshold: 25,
+          },
+        },
+      },
+    }
+    const validated = validateAndMigratePreferences(legacy)
+    assert.equal('stallWarningThreshold' in validated.profiles.aircraft.throttle, false)
   })
 
   it('clamps intensities to 0..100', () => {
     const raw = getDefaultPreferences()
-    raw.profiles.aircraft.engine.intensity = 50
+    raw.profiles.aircraft.throttle.engine.intensity = 50
     const ok = validateAndMigratePreferences(raw)
-    assert.equal(ok.profiles.aircraft.engine.intensity, 50)
+    assert.equal(ok.profiles.aircraft.throttle.engine.intensity, 50)
 
-    raw.profiles.aircraft.engine.intensity = -12
-    assert.equal(validateAndMigratePreferences(raw).profiles.aircraft.engine.intensity, 0)
+    raw.profiles.aircraft.throttle.engine.intensity = -12
+    assert.equal(validateAndMigratePreferences(raw).profiles.aircraft.throttle.engine.intensity, 0)
 
-    raw.profiles.aircraft.engine.intensity = 140
-    assert.equal(validateAndMigratePreferences(raw).profiles.aircraft.engine.intensity, 100)
+    raw.profiles.aircraft.throttle.engine.intensity = 140
+    assert.equal(validateAndMigratePreferences(raw).profiles.aircraft.throttle.engine.intensity, 100)
   })
 
   it('recovers from corrupt payloads', () => {
@@ -50,26 +70,59 @@ describe('launcher preferences', () => {
       },
     }
     const prefs = validateAndMigratePreferences(partial)
-    assert.equal(prefs.schemaVersion, 1)
+    assert.equal(prefs.schemaVersion, 2)
     assert.equal(prefs.activeProfile, 'helicopter')
-    assert.equal(prefs.profiles.aircraft.master.intensity, 40)
-    assert.equal(prefs.profiles.aircraft.engine.intensity, 18)
-    assert.equal(prefs.profiles.helicopter.master.enabled, true)
+    assert.equal(prefs.profiles.aircraft.throttle.master.intensity, 40)
+    assert.equal(prefs.profiles.aircraft.throttle.engine.intensity, 18)
+    assert.equal(prefs.profiles.aircraft.throttle.gForce.intensity, 100)
+    assert.equal(prefs.profiles.helicopter.throttle.master.enabled, true)
     assert.equal(prefs.appearance.theme, 'cockpit')
+    assert.equal(prefs.autoStart, false)
   })
 
-  it('migrates objects without schemaVersion into v1', () => {
+  it('persists and validates the AutoStart preference', () => {
+    assert.equal(validateAndMigratePreferences({ autoStart: true }).autoStart, true)
+    assert.equal(validateAndMigratePreferences({ autoStart: 'true' }).autoStart, false)
+  })
+
+  it('migrates objects without schemaVersion into per-device schema v2', () => {
     const legacy = {
       activeProfile: 'aircraft',
       profiles: {
-        aircraft: getDefaultPreferences().profiles.aircraft,
-        helicopter: getDefaultPreferences().profiles.helicopter,
+        aircraft: {
+          throttle: getDefaultPreferences().profiles.aircraft.throttle,
+          joystick: getDefaultPreferences().profiles.aircraft.joystick,
+        },
+        helicopter: {
+          throttle: getDefaultPreferences().profiles.helicopter.throttle,
+          joystick: getDefaultPreferences().profiles.helicopter.joystick,
+        },
       },
       appearance: { theme: 'dark' },
     }
     const prefs = validateAndMigratePreferences(legacy)
-    assert.equal(prefs.schemaVersion, 1)
+    assert.equal(prefs.schemaVersion, 2)
     assert.equal(prefs.appearance.theme, 'dark')
+  })
+
+  it('copies legacy shared effect settings to both device columns', () => {
+    const prefs = validateAndMigratePreferences({
+      schemaVersion: 1,
+      profiles: {
+        aircraft: {
+          engine: { enabled: false, intensity: 23 },
+        },
+        helicopter: {
+          engine: { enabled: true, intensity: 64 },
+        },
+      },
+      appearance: { configPanelWidthPx: 360 },
+    })
+    for (const device of ['throttle', 'joystick'] as const) {
+      assert.deepEqual(prefs.profiles.aircraft[device].engine, { enabled: false, intensity: 23 })
+      assert.deepEqual(prefs.profiles.helicopter[device].engine, { enabled: true, intensity: 64 })
+    }
+    assert.equal(prefs.appearance.configPanelWidthPx, 360)
   })
 
   it('keeps aircraft and helicopter profiles independent', async () => {
@@ -84,7 +137,10 @@ describe('launcher preferences', () => {
         ...current.profiles,
         aircraft: {
           ...current.profiles.aircraft,
-          engine: { enabled: true, intensity: 33 },
+          throttle: {
+            ...current.profiles.aircraft.throttle,
+            engine: { enabled: true, intensity: 33 },
+          },
         },
       },
     }))
@@ -96,15 +152,28 @@ describe('launcher preferences', () => {
         ...current.profiles,
         helicopter: {
           ...current.profiles.helicopter,
-          engine: { enabled: true, intensity: 77 },
+          throttle: {
+            ...current.profiles.helicopter.throttle,
+            engine: { enabled: true, intensity: 77 },
+          },
         },
       },
     }))
 
     await controller.flushPendingSave()
     const prefs = controller.getPreferences()
-    assert.equal(prefs.profiles.aircraft.engine.intensity, 33)
-    assert.equal(prefs.profiles.helicopter.engine.intensity, 77)
+    assert.equal(prefs.profiles.aircraft.throttle.engine.intensity, 33)
+    assert.equal(prefs.profiles.helicopter.throttle.engine.intensity, 77)
+  })
+
+  it('keeps each device profile independent within an aircraft profile', () => {
+    const prefs = getDefaultPreferences()
+    prefs.profiles.aircraft.throttle.engine.intensity = 21
+    prefs.profiles.aircraft.joystick.engine.intensity = 72
+
+    const migrated = validateAndMigratePreferences(prefs)
+    assert.equal(migrated.profiles.aircraft.throttle.engine.intensity, 21)
+    assert.equal(migrated.profiles.aircraft.joystick.engine.intensity, 72)
   })
 
   it('resets completely to defaults', async () => {
@@ -118,7 +187,10 @@ describe('launcher preferences', () => {
         ...current.profiles,
         aircraft: {
           ...current.profiles.aircraft,
-          master: { enabled: false, intensity: 10 },
+          throttle: {
+            ...current.profiles.aircraft.throttle,
+            master: { enabled: false, intensity: 10 },
+          },
         },
       },
     }))
@@ -138,7 +210,10 @@ describe('launcher preferences', () => {
           ...current.profiles,
           aircraft: {
             ...current.profiles.aircraft,
-            master: { enabled: true, intensity: i * 10 },
+            throttle: {
+              ...current.profiles.aircraft.throttle,
+              master: { enabled: true, intensity: i * 10 },
+            },
           },
         },
       }))
@@ -150,9 +225,9 @@ describe('launcher preferences', () => {
     await controller.flushPendingSave()
 
     assert.ok(controller.getSaveCount() >= 1)
-    assert.equal(controller.getPreferences().profiles.aircraft.master.intensity, 80)
-    const stored = storage.snapshot() as { profiles: { aircraft: { master: { intensity: number } } } }
-    assert.equal(stored.profiles.aircraft.master.intensity, 80)
+    assert.equal(controller.getPreferences().profiles.aircraft.throttle.master.intensity, 80)
+    const stored = storage.snapshot() as { profiles: { aircraft: { throttle: { master: { intensity: number } } } } }
+    assert.equal(stored.profiles.aircraft.throttle.master.intensity, 80)
   })
 
   it('ignores unknown keys without crashing', () => {
@@ -162,14 +237,16 @@ describe('launcher preferences', () => {
       appearance: { theme: 'system', unused: 1 },
       profiles: {
         aircraft: {
-          master: { enabled: true, intensity: 55, mystery: true },
-          engine: { enabled: true, intensity: 20 },
+          throttle: {
+            master: { enabled: true, intensity: 55, mystery: true },
+            engine: { enabled: true, intensity: 20 },
+          },
         },
       },
     })
     assert.equal(prefs.appearance.theme, 'system')
-    assert.equal(prefs.profiles.aircraft.master.intensity, 55)
-    assert.equal(prefs.profiles.aircraft.flaps.intensity, 18)
+    assert.equal(prefs.profiles.aircraft.throttle.master.intensity, 55)
+    assert.equal(prefs.profiles.aircraft.throttle.flaps.intensity, 18)
   })
 
   it('clamps config panel width to 240..520', () => {
@@ -192,6 +269,6 @@ describe('launcher preferences', () => {
     assert.equal(ok.appearance.configPanelWidthPx, 400)
 
     const missing = validateAndMigratePreferences({ schemaVersion: 1 })
-    assert.equal(missing.appearance.configPanelWidthPx, 360)
+    assert.equal(missing.appearance.configPanelWidthPx, 520)
   })
 })

@@ -19,9 +19,18 @@ const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(2);
 const SIDECAR_BASENAME: &str = "bridge-host";
 const TARGET_TRIPLE: &str = "x86_64-pc-windows-msvc";
 
+#[cfg(windows)]
+fn hide_console_window(command: &mut Command) {
+  use std::os::windows::process::CommandExt;
+  command.creation_flags(0x08000000);
+}
+
 /// Best-effort process-tree kill (Windows). Used after graceful shutdown times out.
 fn force_kill_process_tree(pid: u32) {
-  let _ = Command::new("taskkill")
+  let mut command = Command::new("taskkill");
+  #[cfg(windows)]
+  hide_console_window(&mut command);
+  let _ = command
     .args(["/PID", &pid.to_string(), "/T", "/F"])
     .stdin(Stdio::null())
     .stdout(Stdio::null())
@@ -286,7 +295,10 @@ fn ensure_host(app: &AppHandle, state: &Arc<BridgeHost>) -> Result<(), String> {
 
     let start_result = (|| {
       let sidecar = resolve_sidecar_path()?;
-      let mut child = Command::new(&sidecar)
+      let mut command = Command::new(&sidecar);
+      #[cfg(windows)]
+      hide_console_window(&mut command);
+      let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -465,6 +477,23 @@ pub fn bridge_update_preferences(
       "cmd": "updatePreferences",
       "protocolVersion": PROTOCOL_VERSION,
       "preferences": preferences
+    }),
+  )
+}
+
+#[tauri::command]
+pub fn bridge_test_device(
+  app: AppHandle,
+  state: State<'_, Arc<BridgeHost>>,
+  device_id: String,
+) -> Result<(), String> {
+  ensure_host(&app, &state)?;
+  write_cmd(
+    state.as_ref(),
+    json!({
+      "cmd": "testDevice",
+      "protocolVersion": PROTOCOL_VERSION,
+      "deviceId": device_id
     }),
   )
 }
