@@ -45,9 +45,15 @@ See `lib/bridge/telemetry.js` (`buildTelemetrySnapshot`) and `apps/launcher/src/
 
 Numeric fields are finite and bounded. Missing values use documented defaults (e.g. `gForce: 1`, empty aircraft title `""`).
 
+## SimConnect protocol
+
+The bridge prefers `Protocol.SunRise` (MSFS 2024), then `KittyHawk`, then `FSX_SP2`. The negotiated label is kept in diagnostics only; the JSON telemetry schema version is unchanged.
+
 ## SimVars
 
-### Float definition (id 1)
+### Core float definition (id 1)
+
+Required pack. A failure here blocks SimConnect telemetry.
 
 | SimVar | Unit | State key | UI use |
 |--------|------|-----------|--------|
@@ -55,9 +61,9 @@ Numeric fields are finite and bounded. Missing values use documented defaults (e
 | AIRSPEED TRUE | knots | airspeedKnots | TAS + vibration |
 | AIRSPEED INDICATED | knots | indicatedAirspeedKnots | IAS / HUD |
 | AIRSPEED MACH | mach | mach | Mach / events |
-| GROUND VELOCITY | knots | groundSpeedKnots | ground speed |
+| GROUND VELOCITY | knots | groundSpeedKnots | ground speed / roll |
 | PLANE ALTITUDE | feet | altitudeFt | altitude / HUD |
-| VERTICAL SPEED | feet per minute | vertSpeedFpm | VS |
+| VERTICAL SPEED | feet per minute | vertSpeedFpm | VS / touchdown |
 | PLANE HEADING DEGREES MAGNETIC | degrees | headingDeg | heading / HUD |
 | PLANE PITCH DEGREES | degrees | pitchDeg | HUD |
 | PLANE BANK DEGREES | degrees | bankDeg | HUD |
@@ -66,7 +72,7 @@ Numeric fields are finite and bounded. Missing values use documented defaults (e
 | INCIDENCE BETA | degrees | sideslipDeg | FPV |
 | AMBIENT WIND DIRECTION | degrees | windDirectionDeg | HUD wind |
 | AMBIENT WIND VELOCITY | knots | windVelocityKnots | HUD wind |
-| SIM ON GROUND | bool | onGround | phase / events |
+| SIM ON GROUND | bool | onGround | phase / events / roll |
 | GEAR LEFT/RIGHT/CENTER POSITION | percent | gear*Pct | vibration |
 | TRAILING EDGE FLAPS LEFT PERCENT | percent | flapsLeftPct | flaps |
 | SPOILERS HANDLE POSITION | percent | speedbrakePct | spoilers |
@@ -95,9 +101,25 @@ Numeric fields are finite and bounded. Missing values use documented defaults (e
 | CATEGORY | STRING256 | category |
 | ATC TYPE | STRING32 | atcType |
 
+### Optional float definition (id 3)
+
+Requested separately. Values stay `null` until a valid sample arrives. A SimConnect definition/exception disables this pack without taking down core telemetry. Fallbacks:
+
+| SimVar | Unit | State key | Fallback when unavailable |
+|--------|------|-----------|---------------------------|
+| SURFACE TYPE | enum | surfaceType | ground-roll uses ground speed only |
+| CONTACT POINT COMPRESSION:0–2 | position (0..1) | contactCompression* | touchdown uses vertical speed only |
+| CONTACT POINT IS ON GROUND:0–2 | bool | contactOnGround* | `SIM ON GROUND` only |
+| ACCELERATION BODY X/Y/Z | feet per second squared | accelBody* | no transient accel buffet |
+| GENERAL ENG PCT MAX RPM:1–4 | percent | engPctMaxRpm* | absolute RPM curves |
+| FREEWHEELING UNIT ENGAGED:1 | bool | freewheelEngaged1 | ignore freewheel path |
+| ROTOR RPM:1 | rpm | rotorRpm1 | keep `ROTOR RPM PCT:1` |
+
 Helicopter detection: `CATEGORY` matches `/heli/i` **or** `ENGINE TYPE === 3`.
 
 Afterburner: approximate via `TURB ENG AFTERBURNER PCT ACTIVE` when the aircraft exposes it.
+
+Stale watchdog: if core samples stop for ~2 s while connected, motors are zeroed until data resumes.
 
 ## Flight events
 

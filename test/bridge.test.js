@@ -48,7 +48,7 @@ function createMockSimConnect(options = {}) {
   const handles = []
 
   return {
-    Protocol: { FSX_SP2: 1 },
+    Protocol: { FSX_SP2: 4, KittyHawk: 5, SunRise: 6 },
     SimConnectDataType: { FLOAT64: 1, STRING256: 9, STRING32: 6 },
     SimConnectPeriod: { SIM_FRAME: 1 },
     SimConnectConstants: { UNUSED: 0, OBJECT_ID_USER: 0 },
