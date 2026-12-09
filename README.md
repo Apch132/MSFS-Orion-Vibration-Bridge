@@ -71,23 +71,26 @@ Launcher preferences are stored by Tauri Store at `%APPDATA%\community.winwing.m
 
 | Track | What it is |
 |-------|------------|
-| **Latest public release** | **[v0.1.0](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v0.1.0)** on `main` |
-| **Development branch** | [`develop/v1.0.0`](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/tree/develop/v1.0.0) — **preview, not a release** |
+| **Latest public GitHub Release** | **[v0.1.0](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v0.1.0)** — until a v1.0.0 Release/tag is published, this remains the only public download set |
+| **`main` source** | May contain **v1.0.0 application source** after integration from `develop/v1.0.0`. Source on `main` is **not** a binary release and does not ship public v1 EXEs by itself |
+| **`develop/v1.0.0`** | Development line used to prepare v1.0.0 — see [`patchnote.md`](patchnote.md) |
 
-Full branch notes: [`patchnote.md`](patchnote.md) · prep notes: [`docs/RELEASE_NOTES_v1.0.0.md`](docs/RELEASE_NOTES_v1.0.0.md)
+Prep notes: [`docs/RELEASE_NOTES_v1.0.0.md`](docs/RELEASE_NOTES_v1.0.0.md)
 
-I currently do not have access to my Windows PC or flight simulation hardware. Automated tests have passed, but real-world validation with Microsoft Flight Simulator 2024 and WinWing Orion 2 hardware remains pending.
+I currently do not have access to my Windows PC or flight simulation hardware. Automated checks have passed on the development environment. Live validation with Microsoft Flight Simulator 2024 and supported WinWing Orion 2 hardware remains pending and is planned for December 12–13, 2026. Haptic tuning and simulator compatibility have not yet been confirmed in flight for v1.0.0. The Windows builds and embedded runtime checks are reported separately. Both release executables are unsigned; Windows may display security or reputation warnings.
 
-The latest reported development checks passed: **103 CLI tests and 39 launcher tests (142 total)**, launcher TypeScript typecheck and frontend build, with zero vulnerabilities reported by both npm audits. These results do not establish native Windows compatibility or flight-tested haptic behaviour.
+The latest reported development checks passed: **103 CLI tests and 39 launcher tests (142 total)**, launcher TypeScript typecheck and frontend build, with zero vulnerabilities reported by both npm audits. These results do not establish native Windows packaging success or flight-tested haptic behaviour.
 
-Live MSFS 2024 / Orion 2 validation is planned for the weekend of **12–13 December 2026**. The intended v1.0.0 release may precede those live tests, with the outstanding validation clearly disclosed. Successful Windows builds, embedded SEA runtime verification and NSIS installation checks remain mandatory before distributing the binaries. The Rust/native Windows build has not yet been validated.
+Live MSFS 2024 / Orion 2 validation is planned for **12–13 December 2026** (schedule only — not a guarantee of results). Integrating v1.0.0 **source** into `main` may precede those flights. A **public** v1.0.0 Release may also precede live flights **only if** Windows builds, embedded SEA `--runtime-version` verification, and NSIS installation checks succeed and the notes disclose live validation as pending. Do not distribute v1 EXEs without those packaging gates. Authenticode signing remains deferred (same unsigned approach as v0.1.0).
 
-The planned v1.0.0 release will provide two Windows downloads, once the packaging checks pass:
+When a later v1.0.0 GitHub Release is published, the planned public Windows artifacts remain:
 
 - Standalone CLI: `WinwingVibration.exe`
-- NSIS launcher installer (embeds the `bridge-host` sidecar)
+- NSIS Desktop Launcher installer (embeds the `bridge-host` sidecar)
 
-Those binaries are expected to stay **unsigned** for that release (same approach as v0.1.0). Windows may show SmartScreen or similar warnings for unsigned community software. This repository does not advise bypassing Windows security protections. SHA-256 checksums will be generated from the final distributed files.
+Windows may show SmartScreen or similar warnings for unsigned community software. This repository does not advise bypassing Windows security protections. `SHA256SUMS.txt` should be generated only from the final distributed files; no hashes are invented here.
+
+*The v1.0.0 line does not yet have published release binaries.*
 
 - **March 23, 2026** — Initial private CLI prototype.
 - **July 17, 2026** — Development resumed for a public release, introducing the Desktop Launcher and numerous improvements.
@@ -113,9 +116,7 @@ Other WinWing PIDs, grips, or bases are **not** claimed to work.
 
 Visit the [Releases page](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases) and choose the standalone `WinwingVibration.exe` or the NSIS Desktop Launcher installer. Connect supported hardware and start MSFS 2024. Check the release notes for version-specific validation status.
 
-Windows Defender / SmartScreen may warn about an **unsigned community binary**. That is expected until a signed release exists. Prefer building from source if you want to verify the code yourself.
-
-*The v1.0.0 development branch does not yet have published release binaries.*
+Windows Defender / SmartScreen may warn about an **unsigned community binary**. That is expected until a signed release exists. Prefer building from source if you want to verify the code yourself. Until a v1.0.0 GitHub Release exists, public downloads remain the v0.1.0 set.
 
 ## Usage
 

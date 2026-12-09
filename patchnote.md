@@ -1,14 +1,15 @@
 # Orion Bridge v1.0.0 — Development branch patch notes
 
-**Development preview — not a release.** Windows and live simulator/hardware validation pending.
+**Source preparation for v1.0.0 — not a GitHub Release/tag by itself.**
+Latest **public** download set remains **v0.1.0** until the owner publishes v1 binaries.
 
 ## Development status
 
-I currently do not have access to my Windows PC or flight simulation hardware. Automated tests have passed, but real-world validation with Microsoft Flight Simulator 2024 and WinWing Orion 2 hardware remains pending.
+I currently do not have access to my Windows PC or flight simulation hardware. Automated checks have passed on the development environment. Live validation with Microsoft Flight Simulator 2024 and supported WinWing Orion 2 hardware remains pending and is planned for December 12–13, 2026. Haptic tuning and simulator compatibility have not yet been confirmed in flight for v1.0.0. The Windows builds and embedded runtime checks are reported separately. Both release executables are unsigned; Windows may display security or reputation warnings.
 
-This branch is a development preview, not an official release.
+Automated results cited below are **npm / launcher unit-and-integration tests**, TypeScript typecheck, and the launcher frontend Vite build unless a Windows native section explicitly says otherwise. They are **not** by themselves a SEA runtime verification on Windows, an NSIS install proof, a live MSFS session, a HUD-in-flight check, or an HID hardware session.
 
-Automated results cited below are **npm / launcher unit-and-integration tests**, TypeScript typecheck, and the launcher frontend Vite build. They are **not** a native Windows build, SEA runtime verification on Windows, NSIS packaging proof, live MSFS SimConnect session, HUD-in-flight check, or HID hardware session.
+**Owner policy:** `main` may receive this source via fast-forward once automated source checks are green, even before the December flight window. A **public v1.0.0 Release** still requires verified Windows CLI + NSIS builds (`--runtime-version` on CLI, sidecar, and installed payload). Live MSFS/HID tests may be disclosed as pending in the release notes; they must not be claimed as done early.
 
 ---
 
@@ -18,7 +19,7 @@ Automated results cited below are **npm / launcher unit-and-integration tests**,
 |------|-------|
 | Branch | `develop/v1.0.0` |
 | Historical base | `fc4e0ef` (`origin/main` at last check — POC / SEA security land) |
-| Product version on branch | `1.0.0` (prepared; **not** tagged or released) |
+| Product version on branch | `1.0.0` (source prepared; **not** tagged / no public v1 EXE set yet) |
 | Repository | [Apch132/MSFS-Orion-Vibration-Bridge](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge) |
 
 This patch note summarizes **everything that differs** between the public `main` tip at `fc4e0ef` (v0.1.0-era packaging) and this development branch. It is meant for users and contributors of the public repository.
@@ -46,7 +47,7 @@ Related in-repo docs (kept; not replaced by this file):
 | Git author preserved | SkyRoboticsLLC \<sky.robotics@yahoo.com\> |
 | Trailer | `(cherry picked from commit 783ec16…)` |
 
-PR **#2 remains open** on GitHub. This branch does **not** merge, close, or re-apply that PR. Crediting the authors here does **not** claim that GitHub already lists them as repository contributors.
+PR **#2** was the contribution vehicle; its work is already present on this branch via cherry-pick `9b1eb25` (Git author **SkyRoboticsLLC**; PR credited to **bwood18** / **SkyRoboticsLLC**). This history must not be re-applied. Crediting the authors here does **not** claim that GitHub already lists them in the contributors graph without verification.
 
 ---
 
@@ -218,20 +219,19 @@ CommBus / WASM modules / camera APIs remain out of scope for this branch.
 | CSP / IPC on Windows | Not run |
 | NSIS installer payload runtime check | Not run |
 
-### Owner checklist before any v1.0.0 release
+### Owner checklist before any **public** v1.0.0 Release
 
-1. Windows x64 + Node **≥ 22.24.0 &lt; 23**: `npm ci`, tests, rebuild SEA, verify `--runtime-version` on **CLI**, **sidecar**, and **installed NSIS** binaries.
-2. Flight-test SunRise negotiation, optional groups, haptics, and HUD pitch/bank both directions.
-3. Confirm tray Exit / quit stops the bridge; AutoStart starts the bridge only (not Windows logon).
-4. **Do not tag or GitHub-release v1.0.0** until those validations are acquired.
+1. **Required:** Windows x64 + Node **≥ 22.24.0 &lt; 23**: `npm ci`, tests, rebuild SEA, verify `--runtime-version` on **CLI**, **sidecar**, and **installed NSIS** binaries; publish `SHA256SUMS.txt` for the two public EXEs only after those files exist.
+2. **Strongly recommended before claiming in-flight quality:** flight-test SunRise, optional groups, haptics, HUD; tray Exit / AutoStart behaviour. If a Release ships before step 2, the notes must state live validation as **pending** (planned window 12–13 December 2026).
+3. Tag/Release creation remains an **owner** decision after binary verification — source on `main` alone is not a Release.
 
 ---
 
-## What this branch publish is (and is not)
+## What this branch / `main` integration is (and is not)
 
-**Is:** a public **development branch** so the work can be reviewed and continued when Windows / MSFS / HID hardware are available again.
+**Is:** development source for v1.0.0 that may be fast-forwarded onto `main` after automated source checks.
 
-**Is not:** an official release, a merge to `main`, a closing of PR #2, a tag, or a claim that Windows / simulator / hardware validation has been completed.
+**Is not:** a GitHub Release/tag, a substitute for verified Windows EXEs, a claim that live MSFS/HID validation is complete, or a second merge of PR #2.
 
 ---
 
@@ -293,4 +293,24 @@ Small follow-up after review of Pass 3 (no new features).
 | `typecheck` / launcher `build` | OK |
 | `npm audit` ×2 | 0 vulnerabilities reported |
 
-Still **not** a Windows/MSFS/HID validation. Development preview — not a release.
+Still **not** a Windows/MSFS/HID validation by itself. Source may land on `main`; public v1 EXE Release remains gated on Windows packaging verification.
+
+---
+
+## Final integration run (source)
+
+Host: Linux Cloud Agent · Node **v22.24.0** · base commit before docs: `18251f2`.
+
+| Check | Result |
+|-------|--------|
+| `npm ci` / `npm --prefix apps/launcher ci` | OK (lockfiles preserved) |
+| `npm test` CLI | **103** passed (includes Pass 3 + 3.1 suites) |
+| `npm test` launcher | **39** passed |
+| `npm run typecheck:launcher` | OK |
+| `npm --prefix apps/launcher run build` | OK (Vite frontend) |
+| `npm audit` / launcher audit | **0** vulnerabilities |
+| `git diff --check` | OK after docs whitespace cleanup |
+| `cargo` / `cargo audit` / `cargo check` | **Not available** on this host (no Rust toolchain installed) — residual Cargo warnings from earlier Pass 2 docs still apply; **not** a Windows native success |
+| Windows SEA / NSIS / EXE | **BUILD WINDOWS BLOQUÉ** — Linux host only; no Windows x64 environment for Cursor |
+
+Windows PE execution, NSIS install, live MSFS, and HID remain **open**. Planned live window: **12–13 December 2026**.
