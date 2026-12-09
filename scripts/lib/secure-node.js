@@ -27,13 +27,16 @@ const MIN_VERSION_LABEL = `${MIN_MAJOR}.${MIN_MINOR}.${MIN_PATCH}`
  */
 function parseNodeVersion(version) {
   if (typeof version !== 'string') return null
-  const match = /^v?(\d+)\.(\d+)\.(\d+)\b/.exec(version.trim())
+  // Entire stable X.Y.Z only (optional leading v). Reject prerelease / junk / multi-line.
+  const trimmed = version.trim()
+  if (trimmed.includes('\n') || trimmed.includes('\r')) return null
+  const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(trimmed)
   if (!match) return null
   return {
     major: Number(match[1]),
     minor: Number(match[2]),
     patch: Number(match[3]),
-    raw: version.trim(),
+    raw: trimmed,
   }
 }
 
