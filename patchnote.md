@@ -1,0 +1,234 @@
+# Orion Bridge v1.0.0 — Development branch patch notes
+
+**Development preview — not a release.** Windows and live simulator/hardware validation pending.
+
+## Development status
+
+I currently do not have access to my Windows PC or flight simulation hardware. Automated tests have passed, but real-world validation with Microsoft Flight Simulator 2024 and WinWing Orion 2 hardware remains pending.
+
+This branch is a development preview, not an official release.
+
+Automated results cited below are **npm / launcher unit-and-integration tests**, TypeScript typecheck, and the launcher frontend Vite build. They are **not** a native Windows build, SEA runtime verification on Windows, NSIS packaging proof, live MSFS SimConnect session, HUD-in-flight check, or HID hardware session.
+
+---
+
+## Scope of this document
+
+| Item | Value |
+|------|-------|
+| Branch | `develop/v1.0.0` |
+| Historical base | `fc4e0ef` (`origin/main` at last check — POC / SEA security land) |
+| Product version on branch | `1.0.0` (prepared; **not** tagged or released) |
+| Repository | [Apch132/MSFS-Orion-Vibration-Bridge](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge) |
+
+This patch note summarizes **everything that differs** between the public `main` tip at `fc4e0ef` (v0.1.0-era packaging) and this development branch. It is meant for users and contributors of the public repository.
+
+Related in-repo docs (kept; not replaced by this file):
+
+- [`docs/RELEASE_NOTES_v1.0.0.md`](docs/RELEASE_NOTES_v1.0.0.md)
+- [`docs/SDK_SIMVARS_MATRIX.md`](docs/SDK_SIMVARS_MATRIX.md)
+- [`docs/TELEMETRY.md`](docs/TELEMETRY.md)
+- [`docs/INTENSITY.md`](docs/INTENSITY.md)
+- [`docs/FILE_MAP.md`](docs/FILE_MAP.md)
+
+**MFDconnect** was not modified in this branch.
+
+---
+
+## Credits and community contribution
+
+[Pull request #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2) (launcher controls and configurable haptics) is **credited** to **bwood18** / **SkyRoboticsLLC**. It was brought onto this branch by cherry-pick:
+
+| Item | Detail |
+|------|--------|
+| Original commit | `783ec1696a0a2ed97cb850e5610a8f3fd9f96295` |
+| Cherry-pick on this branch | `9b1eb25` (`feat: add launcher controls and configurable haptics`) |
+| Git author preserved | SkyRoboticsLLC \<sky.robotics@yahoo.com\> |
+| Trailer | `(cherry picked from commit 783ec16…)` |
+
+PR **#2 remains open** on GitHub. This branch does **not** merge, close, or re-apply that PR. Crediting the authors here does **not** claim that GitHub already lists them as repository contributors.
+
+---
+
+## Commit map (`fc4e0ef` → branch tip)
+
+| Commit | Workstream |
+|--------|------------|
+| `9b1eb25` | Community PR #2 reprise (cherry-pick `-x`, original author kept) |
+| `640b719` | Security / Node 22.24.0 floor / SEA gates / dependency hygiene / CSP |
+| `52bd52e` | SimConnect SunRise path, optional SimVars, physics-oriented haptics |
+| `7dcdbf2` | HUD bank sign aligned with MFDconnect conventions |
+| `88ab3e8` | App version 1.0.0 manifests and release-gate documentation |
+| `724aa32` | Optional SimVar groups isolated; acquisition / lifecycle hardening |
+| `a7b6f93` | Contact surfaces, touchdown, accelerations, engines / rotor cues |
+| `c0f2aba` | SDK SimVars matrix, optional warnings telemetry, Pass 2 tests/docs |
+
+A later documentation-only commit may add this `patchnote.md` on top of the eight commits above.
+
+---
+
+## Community contribution / Launcher (`9b1eb25`)
+
+Brought in from PR #2 and retained on this branch:
+
+- **Per-device haptic ceilings** for joystick and throttle (independent intensity columns).
+- **Preference schema v2** with migration of legacy shared intensities onto both devices (`schemaVersion` is independent of product version `1.0.0`).
+- **G-force** and **speed brake** effect settings per device; speed-brake / aero-brake routing to both device paths as implemented.
+- **AutoStart** starts the **bridge** when the launcher starts — **not** Windows logon AutoStart.
+- **Minimize to tray**, restore, and quit / Exit behaviour as implemented in the Tauri launcher (tray quit is expected to shut the bridge down; owner validation still pending on Windows).
+- Sidecar **console window suppressed** in the packaged host path; **per-device HID test** action; connection status UI.
+- **FR / EN** launcher strings updated for the new controls.
+- Stall haptics driven from SimConnect **`STALL WARNING`** (boolean warning flag), scaled by the Stall effect slider.
+
+---
+
+## Security and packaging (`640b719` and follow-ons)
+
+### Node.js and SEA gates
+
+- Engines floor raised from **`>=22.23.4 <23`** to **`>=22.24.0 <23`**.
+- Shared helpers under `scripts/lib/secure-node.js` plus assert / verify / ensure / build-bridge-host gates for the **build host** and for **packaged SEA** `--runtime-version` checks (CLI and Tauri sidecar).
+- Stock Node pulled by `@yao-pkg/pkg --sea` is expected to be **22.24.0** once the packager fetch cache provides it; **Windows must still confirm** the embedded runtime on every shipped binary.
+
+### JavaScript dependency moves (lockfile-resolved)
+
+| Package | Base (`fc4e0ef`) | This branch (locked) |
+|---------|------------------|----------------------|
+| `node-simconnect` | ^4.0.0 | **4.2.1** |
+| `@yao-pkg/pkg` | ^6.21.0 | **6.26.3** |
+| `vite` (launcher) | ^8.1.5 | **8.4.2** |
+| `node-hid` | ^3.1.0 | **3.3.0** (lock) |
+| npm `overrides.tar` | — | **8.1.6** |
+| npm `overrides.undici` | — | **7.30.5** |
+
+`tar` / `undici` overrides address known advisory pressure in the packaging graph; **compatibility with the SEA packager still needs owner confirmation** when rebuilding on Windows.
+
+Latest recorded `npm audit` (root) and `npm --prefix apps/launcher audit` runs reported **0 vulnerabilities**. That is a point-in-time audit result, **not** a claim that the software is free of all security issues.
+
+### Tauri / Cargo
+
+- **Tauri crate held at 2.11.5** (MSRV / toolchain constraint; avoid pulling newer Tauri that needs a newer Rust).
+- Lockfile updates applied selectively for advisories around **cookie**, **serde_json**, **url**, and **tokio** (examples currently locked: cookie `0.18.3`, serde_json `1.0.157`, url `2.5.9`, tokio `1.54.1`).
+- Last `cargo audit` pass still reported **warnings / residual noise** (including chrono, glib/GTK stack items, unic-\*, and yanked `pin-project-lite` notes). Those were **not** declared fully resolved.
+- On Linux CI-like agents, `cargo check` can fail for missing **`gdk-3.0` / GTK** — an environment limit, not a green Windows native build.
+
+### CSP
+
+Production CSP in `apps/launcher/src-tauri/tauri.conf.json` restricts assets to local / IPC origins. `style-src` allows `'unsafe-inline'` for existing inline UI styles. There is **no `unsafe-eval`** and no broad remote script origins in that CSP string. **Windows IPC behaviour and CSP enforcement remain owner validation.**
+
+---
+
+## SimConnect and telemetry (`52bd52e`, `724aa32`, `a7b6f93`, `c0f2aba`)
+
+### Protocol negotiation
+
+Open order is **`Protocol.SunRise` → `KittyHawk` → `FSX_SP2`** (`node-simconnect` 4.2.1). The negotiated label is exposed on bridge state (`simProtocol`) and logged at connect time — **not** every frame.
+
+**Important:** preferring SunRise is an **open-handshake** choice. A SimVar documented in the MSFS 2024 SDK is **not** automatically a SunRise-only feature. Many variables also appear in MSFS 2020 documentation. See [`docs/SDK_SIMVARS_MATRIX.md`](docs/SDK_SIMVARS_MATRIX.md).
+
+### Optional definition groups
+
+Optional floats are split into **independent definition/request groups (ids 10–17)**. A definition/exception can disable **one group** without tearing down core telemetry or sibling packs. Missing optional samples stay **`null`** (absent ≠ invented zero). Valid zeros (e.g. surface type concrete `0`, idle RPM `0`, compression `0`) remain meaningful when the key is present.
+
+Lifecycle behaviour in code includes reconnect scheduling, clean handle close, aircraft-change resets, and a **~2 s stale-telemetry watchdog** that zeroes motors and clears haptic transition caches when samples stop while “connected”.
+
+### Additional data acquired (optional)
+
+Documented and requested where implemented (names/units/sources in the matrix):
+
+- Global surface type / condition / info-valid
+- Contact compression & on-ground probes **indices 0–2 (anonymous — do not assume nose/left/right on every airframe)**
+- `GEAR IS ON GROUND:0/1/2` using documented **center / left / right** gear indices (distinct from anonymous contact slots)
+- Contact surface type / skidding / skid factor (surface type samples used for roll only when that contact is on ground — SDK projects surface even in air)
+- Body linear acceleration and body rotation acceleration
+- `GENERAL ENG PCT MAX RPM` (normalized jet path; **0 is valid** when present)
+- Reverse thrust engaged (ground rumble path)
+- Helo freewheel / rotor RPM / disk coning
+- `PLANE TOUCHDOWN NORMAL VELOCITY` (**last** touchdown value — consumed **once** on airborne→ground)
+- `MASTER WARNING ACTIVE` / `MASTER CAUTION ACTIVE` as **telemetry-only** tri-state (`null` / inactive / active)
+
+Core pack (definition id 1) and string pack (id 2) remain required for UI / HUD / baseline vibration.
+
+UI telemetry publish stays rate-limited (≤ ~15 Hz) and decoupled from the **50 Hz** HID loop.
+
+---
+
+## Haptic engine (`52bd52e`, `a7b6f93`)
+
+- **Ground roll** while `SIM ON GROUND` and ground speed &gt; 10 kt: roughness from on-ground contact surfaces → global surface (when info valid) → speed-only neutral. **Engines-off taxi roll remains active.** No ground-roll vibration while airborne.
+- **Touchdown pulse:** prefer once-consumed normal velocity → optional compression delta on the trigger edge → vertical-speed fallback. Static parked compression must not keep firing.
+- **Transient buffet** from filtered rising-edge body (and rotation) acceleration, with dead-zones / caps; shared with the G-force slider path and limited to reduce double-counting with G and gear shock.
+- **Engines:** prefer PCT MAX RPM for jets when present; keep historical absolute-RPM curves otherwise; reverse rumble on ground when engaged; rotor freewheel softens coupling; light disk-coning cue for helicopters.
+- **Per-device levels and Master** still apply last; HID bytes stay **0–255** (never 256).
+- On telemetry loss / disconnect / aircraft change: motors neutralized and transition filters reset.
+
+**Coefficients are experimental.** This branch does **not** claim flight-validated realism.
+
+Details: [`docs/INTENSITY.md`](docs/INTENSITY.md).
+
+---
+
+## HUD and documentation (`7dcdbf2`, `88ab3e8`, `c0f2aba`)
+
+- HUD bank display uses **`+rawBank`** to match MFDconnect conventions; pitch keeps **`−rawPitch`**; aircraft symbol remains fixed. **Live visual validation in the simulator is still pending.**
+- Application manifests set to **1.0.0**; matrix and telemetry/intensity/file-map/release-prep docs added or updated as linked above.
+
+---
+
+## Deferred features (not delivered as haptics)
+
+Parked on purpose (documented in the SDK matrix):
+
+| Candidate | Reason |
+|-----------|--------|
+| `CONTACT POINT WATER DEPTH` | Niche / craft-class gated; not requested blindly |
+| `WEAR AND TEAR OVERSTRESS FACTOR` / `DAMAGE RATE` | Need component IDs; rate ≠ instantaneous airframe force |
+| `VORTEX RING STATE PROTECTION ASSISTANCE IMPACT` | Assistance intervention, **not** a direct VRS measurement |
+
+Master warning / caution remain **telemetry fields only** — no continuous haptic driven by a held alert, and no HUD redesign for them.
+
+CommBus / WASM modules / camera APIs remain out of scope for this branch.
+
+---
+
+## Validation status / known limitations
+
+### Automated checks last recorded on the development agent
+
+| Check | Result |
+|-------|--------|
+| `npm test` (CLI suite) | **87** passed |
+| `npm test` (launcher suite) | **39** passed |
+| `npm run typecheck:launcher` | OK |
+| `npm --prefix apps/launcher run build` | OK |
+| `npm audit` / launcher audit | **0** vulnerabilities reported |
+
+### Not proven / blocked on the Linux agent
+
+| Item | Status |
+|------|--------|
+| `cargo check` (full Tauri) | Blocked without GTK / `gdk-3.0` |
+| `cargo audit` | Warnings / residual items remain |
+| Windows PE sidecar produce via `pkg --sea` | Can download stock Node **22.24.0**, but `--runtime-version` verify failed with **`EACCES`** (cannot execute PE on Linux) — **not** a successful SEA gate |
+| Live MSFS SunRise session | Not run |
+| Optional SimVar behaviour in sim | Not run |
+| HUD in flight | Not run |
+| WinWing Orion 2 HID feel | Not run |
+| Preference migration on a real Windows profile store | Not run |
+| CSP / IPC on Windows | Not run |
+| NSIS installer payload runtime check | Not run |
+
+### Owner checklist before any v1.0.0 release
+
+1. Windows x64 + Node **≥ 22.24.0 &lt; 23**: `npm ci`, tests, rebuild SEA, verify `--runtime-version` on **CLI**, **sidecar**, and **installed NSIS** binaries.
+2. Flight-test SunRise negotiation, optional groups, haptics, and HUD pitch/bank both directions.
+3. Confirm tray Exit / quit stops the bridge; AutoStart starts the bridge only (not Windows logon).
+4. **Do not tag or GitHub-release v1.0.0** until those validations are acquired.
+
+---
+
+## What this branch publish is (and is not)
+
+**Is:** a public **development branch** so the work can be reviewed and continued when Windows / MSFS / HID hardware are available again.
+
+**Is not:** an official release, a merge to `main`, a closing of PR #2, a tag, or a claim that Windows / simulator / hardware validation has been completed.
