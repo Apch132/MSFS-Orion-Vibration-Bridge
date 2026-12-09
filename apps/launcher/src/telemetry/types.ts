@@ -54,6 +54,9 @@ export type TelemetrySnapshot = {
     stallWarning: boolean
     overspeedWarning: boolean
     afterburnerActive: boolean
+    /** Optional tri-state from SimConnect; null = unknown/unsupported. */
+    masterWarning: boolean | null
+    masterCaution: boolean | null
   }
   controls: {
     stickX: number
@@ -129,6 +132,8 @@ export function createEmptyTelemetry(): TelemetrySnapshot {
       stallWarning: false,
       overspeedWarning: false,
       afterburnerActive: false,
+      masterWarning: null,
+      masterCaution: null,
     },
     controls: {
       stickX: 0,
@@ -220,6 +225,12 @@ export function asTelemetrySnapshot(value: unknown): TelemetrySnapshot | null {
       stallWarning: Boolean(aircraftState.stallWarning),
       overspeedWarning: Boolean(aircraftState.overspeedWarning),
       afterburnerActive: Boolean(aircraftState.afterburnerActive),
+      masterWarning: aircraftState.masterWarning == null
+        ? null
+        : Boolean(aircraftState.masterWarning),
+      masterCaution: aircraftState.masterCaution == null
+        ? null
+        : Boolean(aircraftState.masterCaution),
     },
     controls: {
       stickX: finite(controls.stickX, 0),

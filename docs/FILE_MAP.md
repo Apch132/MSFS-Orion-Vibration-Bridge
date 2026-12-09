@@ -4,13 +4,14 @@ One line per notable path for the v1.0.0 preparation work.
 
 | Path | Role |
 |------|------|
-| `lib/bridge/simvars.js` | Catalog of core/optional SimVars, SunRise protocol open helper, initial flight state |
-| `lib/bridge/create-bridge.js` | Shared SimConnect + HID orchestrator (CLI and sidecar) |
-| `lib/bridge/compute.js` | Preference-scaled haptic intensity math (0..255 HID) |
+| `lib/bridge/simvars.js` | Core + independent optional SimVar groups, SunRise open helper, null-safe state |
+| `lib/bridge/create-bridge.js` | Shared SimConnect + HID orchestrator; per-group optional defs; protocol/watchdog |
+| `lib/bridge/compute.js` | Preference-scaled haptic intensity math (0..255 HID); ground/TD/accel |
 | `lib/bridge/preferences.js` | Bridge preference validation / profile selection |
-| `lib/bridge/telemetry.js` | UI telemetry snapshot + ≤15 Hz publisher |
+| `lib/bridge/telemetry.js` | UI telemetry snapshot + ≤15 Hz publisher; optional warn tri-state |
 | `lib/bridge/host.js` | Stdio JSON sidecar entry (`--runtime-version`) |
-| `lib/vibration-core.js` | Pure HID/helpers (packets, touchdown, roughness, RPM) |
+| `lib/vibration-core.js` | Pure HID/helpers (packets, contact aggregate, touchdown, roughness, RPM) |
+| `docs/SDK_SIMVARS_MATRIX.md` | Documented SimVar inventory, units, novelty, parked candidates |
 | `scripts/lib/secure-node.js` | Shared Node 22.24.0+ security floor |
 | `scripts/assert-secure-node.js` | Build-host gate using the shared floor |
 | `scripts/verify-packaged-runtime.js` | Packaged SEA `--runtime-version` verifier |

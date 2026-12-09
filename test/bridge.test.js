@@ -44,19 +44,34 @@ function createMockHid(openPids = [0xBD64, 0xBEA8]) {
 }
 
 function createMockSimConnect(options = {}) {
-  const { connect = true, applicationName = 'MockMSFS' } = options
+  const {
+    connect = true,
+    applicationName = 'MockMSFS',
+    failProtocol = null,
+    failDefIds = [],
+  } = options
   const handles = []
+  const openAttempts = []
 
   return {
     Protocol: { FSX_SP2: 4, KittyHawk: 5, SunRise: 6 },
     SimConnectDataType: { FLOAT64: 1, STRING256: 9, STRING32: 6 },
     SimConnectPeriod: { SIM_FRAME: 1 },
     SimConnectConstants: { UNUSED: 0, OBJECT_ID_USER: 0 },
-    open() {
+    openAttempts,
+    open(_name, protocol) {
+      openAttempts.push(protocol)
       if (!connect) return Promise.reject(new Error('simulator offline'))
+      if (failProtocol != null && protocol === failProtocol) {
+        return Promise.reject(new Error(`protocol ${protocol} refused`))
+      }
       const handlers = {}
       const handle = {
-        addToDataDefinition() {},
+        addToDataDefinition(defId) {
+          if (failDefIds.includes(defId)) {
+            throw new Error(`bad definition ${defId}`)
+          }
+        },
         requestDataOnSimObject() {},
         on(event, fn) { handlers[event] = fn },
         removeAllListeners() {
@@ -209,5 +224,35 @@ describe('shared bridge runtime', () => {
     await bridge.stop()
     assert.ok(statuses.includes('starting') || statuses.includes('running'))
     assert.ok(statuses.includes('stopped'))
+  })
+
+  it('negotiates SunRise with KittyHawk fallback and exposes protocol', async () => {
+    const sc = createMockSimConnect({ failProtocol: 6 })
+    const bridge = createBridge({
+      hid: createMockHid([]),
+      simconnect: sc,
+      autoConnectSim: true,
+    })
+    await bridge.start()
+    await sleep(50)
+    assert.deepEqual(sc.openAttempts, [6, 5])
+    assert.equal(bridge.getState().simProtocol, 'KittyHawk')
+    await bridge.stop()
+  })
+
+  it('disables only the failing optional group on definition error', async () => {
+    const sc = createMockSimConnect({ failDefIds: [12] })
+    const bridge = createBridge({
+      hid: createMockHid([]),
+      simconnect: sc,
+      autoConnectSim: true,
+    })
+    await bridge.start()
+    await sleep(50)
+    const groups = bridge.getState().optionalGroups
+    assert.equal(groups.contact_surface, 'disabled')
+    assert.equal(groups.accel, 'active')
+    assert.equal(groups.surface_global, 'active')
+    await bridge.stop()
   })
 })

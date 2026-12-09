@@ -47,7 +47,7 @@ Numeric fields are finite and bounded. Missing values use documented defaults (e
 
 ## SimConnect protocol
 
-The bridge prefers `Protocol.SunRise` (MSFS 2024), then `KittyHawk`, then `FSX_SP2`. The negotiated label is kept in diagnostics only; the JSON telemetry schema version is unchanged.
+The bridge prefers `Protocol.SunRise` (MSFS 2024 open handshake), then `KittyHawk`, then `FSX_SP2`. Negotiated label: `getState().simProtocol` / `state._simProtocol` (connection log; not per-frame). A SimVar in the 2024 docs does **not** imply SunRise is required. See `docs/SDK_SIMVARS_MATRIX.md`.
 
 ## SimVars
 
@@ -101,25 +101,32 @@ Required pack. A failure here blocks SimConnect telemetry.
 | CATEGORY | STRING256 | category |
 | ATC TYPE | STRING32 | atcType |
 
-### Optional float definition (id 3)
+### Optional groups (def/req 10–17)
 
-Requested separately. Values stay `null` until a valid sample arrives. A SimConnect definition/exception disables this pack without taking down core telemetry. Fallbacks:
+Independent definition/request packs. Values stay `null` until a valid sample arrives (`null` ≠ valid `0`). A SimConnect exception disables **only the mapped group** when `sendId`/`index` matches; core telemetry stays up. Status: `getState().optionalGroups`.
 
-| SimVar | Unit | State key | Fallback when unavailable |
-|--------|------|-----------|---------------------------|
-| SURFACE TYPE | enum | surfaceType | ground-roll uses ground speed only |
-| CONTACT POINT COMPRESSION:0–2 | position (0..1) | contactCompression* | touchdown uses vertical speed only |
-| CONTACT POINT IS ON GROUND:0–2 | bool | contactOnGround* | `SIM ON GROUND` only |
-| ACCELERATION BODY X/Y/Z | feet per second squared | accelBody* | no transient accel buffet |
-| GENERAL ENG PCT MAX RPM:1–4 | percent | engPctMaxRpm* | absolute RPM curves |
-| FREEWHEELING UNIT ENGAGED:1 | bool | freewheelEngaged1 | ignore freewheel path |
-| ROTOR RPM:1 | rpm | rotorRpm1 | keep `ROTOR RPM PCT:1` |
+| Group | SimVars (summary) | Fallback when unavailable |
+|-------|-------------------|---------------------------|
+| surface_global (10) | SURFACE TYPE / CONDITION / INFO VALID | speed-only ground roll |
+| contact_state (11) | CONTACT POINT COMPRESSION / IS ON GROUND :0–2; GEAR IS ON GROUND :0–2 | SIM ON GROUND; vert-speed touchdown |
+| contact_surface (12) | CONTACT POINT SURFACE TYPE / IS SKIDDING / SKIDDING FACTOR :0–2 | global SURFACE TYPE |
+| accel (13) | ACCELERATION + ROTATION ACCELERATION BODY X/Y/Z | G FORCE path only |
+| engines_opt (14) | GENERAL ENG PCT MAX RPM :1–4; REVERSE THRUST ENGAGED :1–2 | absolute RPM curves; no reverse rumble |
+| helo_opt (15) | FREEWHEELING UNIT ENGAGED; ROTOR RPM; DISK CONING PCT | rotor % core; ignore freewheel/coning |
+| touchdown_diag (16) | PLANE TOUCHDOWN NORMAL VELOCITY (last TD; consume once) | airborne vertical speed |
+| warnings_opt (17) | MASTER WARNING/CAUTION ACTIVE | telemetry `null` (unknown) |
+
+Contact indices `:0–2` for `CONTACT POINT_*` are **anonymous probes** (not assumed nose/left/right). `GEAR IS ON GROUND:0/1/2` uses documented center/left/right gear indices.
+
+Optional UI fields (no HUD redesign): `aircraftState.masterWarning` / `masterCaution` ∈ `{ null, false, true }`.
 
 Helicopter detection: `CATEGORY` matches `/heli/i` **or** `ENGINE TYPE === 3`.
 
 Afterburner: approximate via `TURB ENG AFTERBURNER PCT ACTIVE` when the aircraft exposes it.
 
-Stale watchdog: if core samples stop for ~2 s while connected, motors are zeroed until data resumes.
+Stale watchdog: if samples stop for ~2 s while connected, motors are zeroed and haptic transition caches reset until data resumes.
+
+Parked (not requested): CONTACT POINT WATER DEPTH, WEAR AND TEAR OVERSTRESS_*, VORTEX RING STATE PROTECTION ASSISTANCE IMPACT — see matrix.
 
 ## Flight events
 

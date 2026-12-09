@@ -11,9 +11,10 @@
 - Security floor **Node.js 22.24.0+** (December 2026 security release) for build host and packaged SEA verification.
 - Tauri production CSP (local assets + IPC only; `style-src` allows `'unsafe-inline'` for existing inline UI styles).
 - Dependency hygiene: `@yao-pkg/pkg` 6.26.3, `node-simconnect` 4.2.1, Vite 8.4.x, npm audit clean; Cargo advisories for cookie/serde_json/url/tokio patched in lockfile.
-- SimConnect prefers **`Protocol.SunRise`**, with KittyHawk / FSX_SP2 fallback.
-- Optional SimVars (surface, contact compression, body accel, PCT MAX RPM, freewheel) isolated so definition failures cannot poison core telemetry.
-- Haptics: surface-aware ground roll (engines-off taxi kept), compression-assisted touchdown, transient accel buffet, freewheel-aware rotor path, stale-telemetry motor watchdog.
+- SimConnect prefers **`Protocol.SunRise`**, with KittyHawk / FSX_SP2 fallback (`getState().simProtocol`).
+- Optional SimVars split into **independent groups** (surface, contact, accel, engines, helo, touchdown normal velocity, master warn/caution) so one bad definition cannot poison the rest or core telemetry.
+- Haptics: contact/global surface ground roll (engines-off taxi kept), touchdown via normal velocity → compression → vert speed, filtered body/rotation accel, jet reverse, freewheel/coning rotor path, stale-telemetry motor watchdog.
+- Telemetry-only optional `masterWarning` / `masterCaution` (null/false/true). Wear/VRS-assist/water-depth **parked** (see `docs/SDK_SIMVARS_MATRIX.md`).
 - HUD bank sign corrected to MFDconnect conventions (`+rawBank`); pitch offsets unchanged (`−rawPitch`).
 
 ## Preference migration
@@ -31,7 +32,9 @@
 - On Linux, `npm run build:bridge-host` can produce the Windows PE (`pkg --sea` pulls stock Node **22.24.0** from nodejs.org), but `--runtime-version` verification fails with `EACCES` (cannot exec PE). **Windows must confirm** embedded `v22.24.0` on CLI, sidecar, and NSIS payload.
 - Full Tauri/`cargo check` on this Linux agent lacks GTK/`gdk-3.0` (documented environment limit).
 - Live MSFS optional-SimVar behaviour, HUD in flight, tray/AutoStart, and HID feel remain **owner validation**.
-- Experimental: body-acceleration buffet and compression-reinforced touchdown need in-flight calibration; do not treat as measured realism yet.
+- Experimental haptics (surfaces, TD normal velocity, accel/rotation, reverse, coning) need in-flight calibration; do not treat as measured realism yet.
+- Master warning/caution: SDK notes no simulation effect; UI exposure only, no HUD redesign.
+- Wear-and-tear overstress and VRS protection assistance remain parked (component IDs / assistance ≠ physics).
 
 ## Checklist before publishing (owner)
 
