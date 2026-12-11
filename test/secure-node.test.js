@@ -17,10 +17,102 @@ const {
 
 const verifier = path.join(__dirname, '..', 'scripts', 'verify-packaged-runtime.js')
 
-function writeExecutableStub(name, body) {
+/**
+ * Create a directly spawnable executable stub for verify-packaged-runtime tests.
+ * Unix: shell script with shebang. Windows: real .exe via .NET Framework csc
+ * so CreateProcess succeeds without shell:true (matches production SEA spawn).
+ *
+ * @param {string} name
+ * @param {{ stdout?: string, stderr?: string, exitCode?: number }} [opts]
+ * @returns {string} absolute path to the stub executable
+ */
+function writeExecutableStub(name, opts = {}) {
+  const stdout = opts.stdout || ''
+  const stderr = opts.stderr || ''
+  const exitCode = opts.exitCode || 0
+
+  if (process.platform === 'win32') {
+    return writeWindowsExecutableStub(name, { stdout, stderr, exitCode })
+  }
+  return writeUnixExecutableStub(name, { stdout, stderr, exitCode })
+}
+
+function withTrailingNewline(text) {
+  if (!text) return ''
+  return text.endsWith('\n') ? text : `${text}\n`
+}
+
+function writeUnixExecutableStub(name, { stdout, stderr, exitCode }) {
   const file = path.join(os.tmpdir(), `${name}-${process.pid}`)
-  fs.writeFileSync(file, body, { mode: 0o755 })
+  const lines = ['#!/bin/sh']
+  if (stderr) {
+    lines.push(`echo ${shSingleQuote(stderr.replace(/\n$/, ''))} >&2`)
+  }
+  if (stdout) {
+    lines.push(`echo ${shSingleQuote(stdout.replace(/\n$/, ''))}`)
+  }
+  lines.push(`exit ${exitCode}`)
+  lines.push('')
+  fs.writeFileSync(file, lines.join('\n'), { mode: 0o755 })
   return file
+}
+
+function shSingleQuote(value) {
+  return `'${String(value).replace(/'/g, `'\\''`)}'`
+}
+
+function resolveDotNetCsc() {
+  const winDir = process.env.WINDIR || 'C:\\Windows'
+  const candidates = [
+    path.join(winDir, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe'),
+    path.join(winDir, 'Microsoft.NET', 'Framework', 'v4.0.30319', 'csc.exe'),
+  ]
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate
+  }
+  throw new Error(
+    'csc.exe not found under %WINDIR%\\Microsoft.NET\\Framework(64)\\v4.0.30319; ' +
+      'Windows executable test stubs require .NET Framework',
+  )
+}
+
+function writeWindowsExecutableStub(name, { stdout, stderr, exitCode }) {
+  const stubPath = path.join(os.tmpdir(), `${name}-${process.pid}.exe`)
+  const csPath = `${stubPath}.cs`
+  const outLit = JSON.stringify(withTrailingNewline(stdout))
+  const errLit = JSON.stringify(withTrailingNewline(stderr))
+
+  const source = `using System;
+public static class Program {
+  public static int Main(string[] args) {
+${stderr ? `    Console.Error.Write(${errLit});\n` : ''}${stdout ? `    Console.Out.Write(${outLit});\n` : ''}    return ${exitCode};
+  }
+}
+`
+  fs.writeFileSync(csPath, source)
+  try {
+    const csc = resolveDotNetCsc()
+    const compiled = spawnSync(
+      csc,
+      ['/nologo', '/optimize+', `/out:${stubPath}`, csPath],
+      { encoding: 'utf8', windowsHide: true },
+    )
+    if (compiled.error) {
+      throw new Error(`csc spawn failed: ${compiled.error.message}`)
+    }
+    if (compiled.status !== 0 || !fs.existsSync(stubPath)) {
+      throw new Error(
+        `csc failed (status ${compiled.status}): ${compiled.stdout || ''}${compiled.stderr || ''}`,
+      )
+    }
+    return stubPath
+  } finally {
+    try {
+      fs.unlinkSync(csPath)
+    } catch {
+      // ignore cleanup errors
+    }
+  }
 }
 
 describe('secure Node version policy', () => {
@@ -92,27 +184,32 @@ describe('verify-packaged-runtime', () => {
   })
 
   it('rejects a stub that exits non-zero', () => {
-    const stub = writeExecutableStub(
-      'orion-runtime-fail',
-      '#!/bin/sh\necho boom >&2\nexit 7\n',
-    )
+    const stub = writeExecutableStub('orion-runtime-fail', {
+      stderr: 'boom',
+      exitCode: 7,
+    })
     try {
       const result = spawnSync(process.execPath, [verifier, stub], { encoding: 'utf8' })
       assert.notEqual(result.status, 0)
       assert.notEqual(result.status, null)
+      // Must be the stub's process failure, not CreateProcess/spawn ENOENT.
+      assert.doesNotMatch(result.stderr, /Cannot launch packaged executable/i)
+      assert.match(result.stderr, /Cannot verify embedded Node\.js version/i)
+      assert.equal(result.status, 7)
     } finally {
       fs.unlinkSync(stub)
     }
   })
 
   it('rejects an insecure --runtime-version payload', () => {
-    const stub = writeExecutableStub(
-      'orion-runtime-old',
-      '#!/bin/sh\necho v22.23.5\nexit 0\n',
-    )
+    const stub = writeExecutableStub('orion-runtime-old', {
+      stdout: 'v22.23.5',
+      exitCode: 0,
+    })
     try {
       const result = spawnSync(process.execPath, [verifier, stub], { encoding: 'utf8' })
       assert.notEqual(result.status, 0)
+      assert.doesNotMatch(result.stderr, /Cannot launch packaged executable/i)
       assert.match(result.stderr, /vulnerable|unsupported|below the security floor/i)
     } finally {
       fs.unlinkSync(stub)
@@ -120,10 +217,10 @@ describe('verify-packaged-runtime', () => {
   })
 
   it('accepts a secure --runtime-version payload', () => {
-    const stub = writeExecutableStub(
-      'orion-runtime-ok',
-      '#!/bin/sh\necho v22.24.0\nexit 0\n',
-    )
+    const stub = writeExecutableStub('orion-runtime-ok', {
+      stdout: 'v22.24.0',
+      exitCode: 0,
+    })
     try {
       const result = spawnSync(process.execPath, [verifier, stub], { encoding: 'utf8' })
       assert.equal(result.status, 0)
