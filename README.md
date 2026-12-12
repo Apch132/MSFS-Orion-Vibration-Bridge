@@ -349,3 +349,11 @@ Both the CLI and the Tauri launcher sidecar are packaged with `@yao-pkg/pkg --se
 **Live validation:** run `npm run smoke:bridge-host` during a real MSFS 2024 flight and verify the HUD, haptic effects, disconnect/stop behaviour and supported WinWing hardware. For future releases, explicitly document any untested scenarios in the release notes. Do not claim successful live validation prematurely.
 
 Merely updating Node on end-user machines does not change runtimes embedded in existing executables.
+
+---
+
+## Support the project
+
+If you enjoy my work, feel free to buy me a beer! Your support is appreciated, but never expected.
+
+[![Buy me a beer](https://img.shields.io/badge/Buy%20me%20a%20beer-Support-FFDD00?style=flat&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/apch132)
