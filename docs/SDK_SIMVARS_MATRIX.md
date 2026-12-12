@@ -121,4 +121,4 @@ Groups register/request separately (`OPTIONAL_GROUPS`). One definition exception
 | Aircraft change | Reset optional caches + haptic transitions; wait for new complete core |
 | Disconnect / quit / generation bump | Close handle, ignore stale callbacks, reset haptic transitions |
 
-Live MSFS/HID/HUD remain **owner publication gates**, not proven by this matrix.
+The v1.0.0 launcher was subsequently tested successfully in MSFS 2024 with physical Orion 2 hardware, live HUD and haptics (see [release validation](RELEASE_NOTES_v1.0.0.md)). This matrix records SDK documentation and code-level checks; individual optional SimVars have not all been independently validated in flight.

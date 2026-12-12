@@ -2,9 +2,15 @@
 
 Unofficial Windows utility for driving vibration motors on supported WinWing Orion 2 controllers in Microsoft Flight Simulator using SimConnect telemetry.
 
+**Stable release v1.0.0 — tested and working in MSFS 2024 with physical WinWing Orion 2 hardware.**
+
+[Download on GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.0.0) · [Download on Flightsim.to](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback)
+
+The Windows Desktop Launcher was successfully installed and tested in flight by the maintainer, including live HUD, SimConnect telemetry and haptic feedback. All **149 automated Windows tests passed**.
+
 ## Compatibility
 
-This project targets Microsoft Flight Simulator 2024. The v0.1.0 release was tested with the hardware listed below; live simulator and hardware validation of the v1.0.0 development branch is still pending.
+This project targets Microsoft Flight Simulator 2024. Version 1.0.0 has been tested on Windows with Microsoft Flight Simulator 2024 and the Orion 2 hardware listed below.
 
 It relies on real-time telemetry provided through SimConnect.
 
@@ -36,6 +42,8 @@ The recommended interface for most users, with:
 - a system-tray button and tray icon for hiding/restoring the launcher while keeping the bridge running;
 - local preferences;
 - standalone Windows runtime with no Node.js required.
+
+*Screenshot of an earlier launcher version; the current interface may differ.*
 
 <p align="center">
   <img src="docs/images/launcher-in-flight.png" alt="WinWing MSFS Vibration Bridge desktop launcher in flight" width="1200">
@@ -69,38 +77,32 @@ Launcher preferences are stored by Tauri Store at `%APPDATA%\community.winwing.m
 
 ## Project status
 
-| Track | What it is |
-|-------|------------|
-| **Latest public GitHub Release** | **[v0.1.0](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v0.1.0)** — until a v1.0.0 Release/tag is published, this remains the only public download set |
-| **`main` source** | May contain **v1.0.0 application source** after integration from `develop/v1.0.0`. Source on `main` is **not** a binary release and does not ship public v1 EXEs by itself |
-| **`develop/v1.0.0`** | Development line used to prepare v1.0.0 — see [`patchnote.md`](patchnote.md) |
+**v1.0.0 is the latest stable release**, published on GitHub on December 11, 2026 and on Flightsim.to on December 12.
 
-Prep notes: [`docs/RELEASE_NOTES_v1.0.0.md`](docs/RELEASE_NOTES_v1.0.0.md)
+**Tested and working with Microsoft Flight Simulator 2024 and physical WinWing Orion 2 hardware.** On December 11–12, 2026, the project maintainer successfully installed the Windows Desktop Launcher and verified its HUD and vibration output during a real simulator flight. The packaged bridge-host smoke test confirmed SimConnect SunRise, both supported HID bases and incoming telemetry. The standalone CLI was built and its embedded runtime verified on Windows; the live HUD and vibration checks were performed using the launcher.
 
-I currently do not have access to my Windows PC or flight simulation hardware. Automated checks have passed on the development environment. Live validation with Microsoft Flight Simulator 2024 and supported WinWing Orion 2 hardware remains pending and is planned for December 12–13, 2026. Haptic tuning and simulator compatibility have not yet been confirmed in flight for v1.0.0. The Windows builds and embedded runtime checks are reported separately. Both release executables are unsigned; Windows may display security or reputation warnings.
+| Validation | Result |
+|---|---|
+| Windows automated tests | **149/149 passed** (7 vibration-core, 103 CLI, 39 launcher) |
+| Launcher TypeScript typecheck | Passed |
+| npm audits (root and launcher) | 0 vulnerabilities reported at build time |
+| Windows x64 CLI SEA, bridge-host and NSIS builds | Passed |
+| Embedded Node.js runtime | v22.24.0 verified on CLI, built sidecar and installed sidecar |
+| NSIS installation | Passed |
+| Packaged bridge-host smoke test | Passed — SunRise, both HID bases, incoming telemetry |
+| Live MSFS 2024 flight | HUD and vibration output verified manually with Orion 2 hardware |
 
-The latest reported development checks passed: **103 CLI tests and 39 launcher tests (142 total)**, launcher TypeScript typecheck and frontend build, with zero vulnerabilities reported by both npm audits. These results do not establish native Windows packaging success or flight-tested haptic behaviour.
+The successful live test establishes that the application works with the tested configuration. It does not certify every effect, aircraft, optional SimVar, failure/reconnect scenario, tray behaviour or preference migration. Haptic tuning remains experimental. Binaries are unsigned. Earlier Cargo audit warnings are not claimed resolved. npm audits and VirusTotal results are point-in-time findings, not a guarantee of security.
 
-Live MSFS 2024 / Orion 2 validation is planned for **12–13 December 2026** (schedule only — not a guarantee of results). Integrating v1.0.0 **source** into `main` may precede those flights. A **public** v1.0.0 Release may also precede live flights **only if** Windows builds, embedded SEA `--runtime-version` verification, and NSIS installation checks succeed and the notes disclose live validation as pending. Do not distribute v1 EXEs without those packaging gates. Authenticode signing remains deferred (same unsigned approach as v0.1.0).
-
-When a later v1.0.0 GitHub Release is published, the planned public Windows artifacts remain:
-
-- Standalone CLI: `WinwingVibration.exe`
-- NSIS Desktop Launcher installer (embeds the `bridge-host` sidecar)
-
-Windows may show SmartScreen or similar warnings for unsigned community software. This repository does not advise bypassing Windows security protections. `SHA256SUMS.txt` should be generated only from the final distributed files; no hashes are invented here.
-
-*The v1.0.0 line does not yet have published release binaries.*
+See [v1.0.0 release notes](docs/RELEASE_NOTES_v1.0.0.md) for checksums and VirusTotal reports. [Development patch notes](patchnote.md) document the implementation history.
 
 - **March 23, 2026** — Initial private CLI prototype.
-- **July 17, 2026** — Development resumed for a public release, introducing the Desktop Launcher and numerous improvements.
-- **December 2026** — `v1.0.0` development on `develop/v1.0.0` (PR #2 reprise, Node 22.24.0 floor, SunRise SimConnect, HUD bank fix, Pass 3 / 3.1 reliability).
-- Desktop Launcher and Classic CLI share the same vibration engine.
-- **Not affiliated with, endorsed by, or supported by WinWing or Microsoft**
-- Hardware support is limited to the listed devices and grips; live validation of v1.0.0 remains pending.
-- Community contributions credited in release notes (notably **[@bwood18](https://github.com/bwood18)** / **[@SkyRoboticsLLC](https://github.com/SkyRoboticsLLC)** via [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2))
+- **July 17, 2026** — Development resumed for a public release, introducing the Desktop Launcher.
+- **December 2026** — Stable v1.0.0 released with improved haptics, reliability and runtime security.
 
-## Supported hardware (tested with v0.1.0)
+Community contributions: [@bwood18](https://github.com/bwood18) and [@SkyRoboticsLLC](https://github.com/SkyRoboticsLLC) via [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2).
+
+## Supported hardware (tested with v1.0.0)
 
 | Item | Notes |
 |------|--------|
@@ -114,9 +116,10 @@ Other WinWing PIDs, grips, or bases are **not** claimed to work.
 
 ## Install from a release
 
-Visit the [Releases page](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases) and choose the standalone `WinwingVibration.exe` or the NSIS Desktop Launcher installer. Connect supported hardware and start MSFS 2024. Check the release notes for version-specific validation status.
+- **Desktop Launcher (recommended):** download the NSIS installer from [GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.0.0) or the complete ZIP from [Flightsim.to](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback). Extract the ZIP if applicable, then run the installer. No separate Node.js installation or developer environment is required.
+- **Classic CLI:** the standalone `WinwingVibration.exe` is available on [GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.0.0). It uses built-in haptic settings; launcher preferences are not shared with the CLI in v1.0.0.
 
-Windows Defender / SmartScreen may warn about an **unsigned community binary**. That is expected until a signed release exists. Prefer building from source if you want to verify the code yourself. Until a v1.0.0 GitHub Release exists, public downloads remain the v0.1.0 set.
+Connect the supported hardware and start MSFS 2024. Release binaries are unsigned; Windows SmartScreen may show a reputation warning. Verify the SHA-256 digest and consult the [release notes](docs/RELEASE_NOTES_v1.0.0.md) for scan results. Do not bypass security protections.
 
 ## Usage
 
@@ -343,6 +346,6 @@ Both the CLI and the Tauri launcher sidecar are packaged with `@yao-pkg/pkg --se
 
 **Before distributing Windows binaries:** use stable Node.js `>=22.24.0 <23` and a compatible Rust toolchain on Windows x64; install dependencies with `npm ci` and `npm --prefix apps/launcher ci`; run `npm test`, `npm run typecheck:launcher`, `npm run build:cli`, `npm run build:bridge-host`, and `npm run build:launcher`. Verify the embedded runtime with `--runtime-version` on the final CLI, built sidecar and sidecar extracted by installing the final NSIS package. Check installation, launcher startup and shutdown, and generate SHA-256 checksums for both distributed EXEs. Do not distribute binaries if these packaging/runtime checks fail.
 
-**Live validation:** run `npm run smoke:bridge-host` during a real MSFS 2024 flight and verify the HUD, haptic effects, disconnect/stop behaviour and supported WinWing hardware. If v1.0.0 is distributed before these tests, the release notes must explicitly identify them as pending. Do not claim successful live validation prematurely.
+**Live validation:** run `npm run smoke:bridge-host` during a real MSFS 2024 flight and verify the HUD, haptic effects, disconnect/stop behaviour and supported WinWing hardware. For future releases, explicitly document any untested scenarios in the release notes. Do not claim successful live validation prematurely.
 
 Merely updating Node on end-user machines does not change runtimes embedded in existing executables.

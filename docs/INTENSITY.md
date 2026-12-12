@@ -40,7 +40,7 @@ Defaults are **not** all 100%. They map former feel-unit peaks so the stock Airc
 | Ground roll | `(GS/180)²` × contact/global roughness (+ optional skid ≤1.35×) | 0..1 while on ground, GS>10 kt | 40 | 40 | Engines-off taxi kept; no roll in flight |
 | Transonic | gaussian ≤55 (+supersonic) | 0..1 | 55 | 0 (off) | Peak ~55 feel-units |
 
-### Pass 2 experimental cues (same sliders; not flight-validated)
+### Pass 2 experimental cues (same sliders; individual effects not exhaustively flight-tested)
 
 | Cue | Source | Notes |
 |-----|--------|-------|

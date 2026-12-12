@@ -21,7 +21,7 @@ One line per notable path for the v1.0.0 preparation work.
 | `apps/launcher/src-tauri/tauri.conf.json` | Tauri app id, CSP, sidecar wiring |
 | `apps/launcher/src-tauri/capabilities/default.json` | Least-privilege IPC/window permissions |
 | `docs/TELEMETRY.md` | SimVar / protocol / cadence documentation |
-| `docs/RELEASE_NOTES_v1.0.0.md` | Pre-publication notes, credits, gates |
+| `docs/RELEASE_NOTES_v1.0.0.md` | Published release notes, final validation, checksums and credits |
 | `test/secure-node.test.js` | Unit tests for Node security floor / verifier |
 | `test/simvars.test.js` | Protocol preference + optional haptic helpers |
 | `test/pass3-reliability.test.js` | Pass 3 regression: watchdog, sendId correlation, dual-device physics, cadence |

@@ -1,17 +1,23 @@
-# Orion Bridge v1.0.0 — Development branch patch notes
+# Orion Bridge v1.0.0 — Development history and final validation
 
-**Source preparation for v1.0.0 — not a GitHub Release/tag by itself.**
-Latest **public** download set remains **v0.1.0** until the owner publishes v1 binaries.
+**Released and tested in flight.** [GitHub v1.0.0](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.0.0) · [Flightsim.to](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback)
 
-## Development status
+**Tested and working with Microsoft Flight Simulator 2024 and physical WinWing Orion 2 hardware.** On December 11–12, 2026, the project maintainer successfully installed the Windows Desktop Launcher and verified its HUD and vibration output during a real simulator flight. The packaged bridge-host smoke test confirmed SimConnect SunRise, both supported HID bases and incoming telemetry. The standalone CLI was built and its embedded runtime verified on Windows; the live HUD and vibration checks were performed using the launcher.
 
-I currently do not have access to my Windows PC or flight simulation hardware. Automated checks have passed on the development environment. Live validation with Microsoft Flight Simulator 2024 and supported WinWing Orion 2 hardware remains pending and is planned for December 12–13, 2026. Haptic tuning and simulator compatibility have not yet been confirmed in flight for v1.0.0. The Windows builds and embedded runtime checks are reported separately. Both release executables are unsigned; Windows may display security or reputation warnings.
+| Validation | Result |
+|---|---|
+| Windows automated tests | **149/149 passed** (7 vibration-core, 103 CLI, 39 launcher) |
+| Launcher TypeScript typecheck | Passed |
+| npm audits (root and launcher) | 0 vulnerabilities reported at build time |
+| Windows x64 CLI SEA, bridge-host and NSIS builds | Passed |
+| Embedded Node.js runtime | v22.24.0 verified on CLI, built sidecar and installed sidecar |
+| NSIS installation | Passed |
+| Packaged bridge-host smoke test | Passed — SunRise, both HID bases, incoming telemetry |
+| Live MSFS 2024 flight | HUD and vibration output verified manually with Orion 2 hardware |
 
-Automated results cited below are **npm / launcher unit-and-integration tests**, TypeScript typecheck, and the launcher frontend Vite build unless a Windows native section explicitly says otherwise. They are **not** by themselves a SEA runtime verification on Windows, an NSIS install proof, a live MSFS session, a HUD-in-flight check, or an HID hardware session.
+The successful live test establishes that the application works with the tested configuration. It does not certify every effect, aircraft, optional SimVar, failure/reconnect scenario, tray behaviour or preference migration. Haptic tuning remains experimental. Binaries are unsigned. Earlier Cargo audit warnings are not claimed resolved. npm audits and VirusTotal results are point-in-time findings, not a guarantee of security.
 
-**Owner policy:** `main` may receive this source via fast-forward once automated source checks are green, even before the December flight window. A **public v1.0.0 Release** still requires verified Windows CLI + NSIS builds (`--runtime-version` on CLI, sidecar, and installed payload). Live MSFS/HID tests may be disclosed as pending in the release notes; they must not be claimed as done early.
-
----
+The following sections preserve the historical development record and Linux-agent results, not the current release status. Windows compilation and the live flight test were completed subsequently on December 11–12, 2026. For the authoritative final validation and artifact checksums, see [release notes](docs/RELEASE_NOTES_v1.0.0.md).
 
 ## Scope of this document
 
@@ -19,7 +25,7 @@ Automated results cited below are **npm / launcher unit-and-integration tests**,
 |------|-------|
 | Branch | `develop/v1.0.0` |
 | Historical base | `fc4e0ef` (`origin/main` at last check — POC / SEA security land) |
-| Product version on branch | `1.0.0` (source prepared; **not** tagged / no public v1 EXE set yet) |
+| Product version on branch | `1.0.0` (historical development source; v1.0.0 has since been released) |
 | Repository | [Apch132/MSFS-Orion-Vibration-Bridge](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge) |
 
 This patch note summarizes **everything that differs** between the public `main` tip at `fc4e0ef` (v0.1.0-era packaging) and this development branch. It is meant for users and contributors of the public repository.
@@ -89,7 +95,7 @@ Brought in from PR #2 and retained on this branch:
 
 - Engines floor raised from **`>=22.23.4 <23`** to **`>=22.24.0 <23`**.
 - Shared helpers under `scripts/lib/secure-node.js` plus assert / verify / ensure / build-bridge-host gates for the **build host** and for **packaged SEA** `--runtime-version` checks (CLI and Tauri sidecar).
-- Stock Node pulled by `@yao-pkg/pkg --sea` is expected to be **22.24.0** once the packager fetch cache provides it; **Windows must still confirm** the embedded runtime on every shipped binary.
+- Stock Node pulled by `@yao-pkg/pkg --sea` is expected to be **22.24.0** once the packager fetch cache provides it; The subsequently released Windows CLI and sidecar runtime checks confirmed Node.js v22.24.0.
 
 ### JavaScript dependency moves (lockfile-resolved)
 
@@ -102,7 +108,7 @@ Brought in from PR #2 and retained on this branch:
 | npm `overrides.tar` | — | **8.1.6** |
 | npm `overrides.undici` | — | **7.30.5** |
 
-`tar` / `undici` overrides address known advisory pressure in the packaging graph; **compatibility with the SEA packager still needs owner confirmation** when rebuilding on Windows.
+`tar` / `undici` overrides address known advisory pressure in the packaging graph; The subsequent Windows SEA build and runtime checks passed with the release dependencies.
 
 Latest recorded `npm audit` (root) and `npm --prefix apps/launcher audit` runs reported **0 vulnerabilities**. That is a point-in-time audit result, **not** a claim that the software is free of all security issues.
 
@@ -163,7 +169,7 @@ UI telemetry publish stays rate-limited (≤ ~15 Hz) and decoupled from the **50
 - **Per-device levels and Master** still apply last; HID bytes stay **0–255** (never 256).
 - On telemetry loss / disconnect / aircraft change: motors neutralized and transition filters reset.
 
-**Coefficients are experimental.** This branch does **not** claim flight-validated realism.
+**Coefficients remain experimental.** Successful live operation does not establish certified flight realism or exhaustive validation of each individual effect.
 
 Details: [`docs/INTENSITY.md`](docs/INTENSITY.md).
 
@@ -171,7 +177,7 @@ Details: [`docs/INTENSITY.md`](docs/INTENSITY.md).
 
 ## HUD and documentation (`7dcdbf2`, `88ab3e8`, `c0f2aba`)
 
-- HUD bank display uses **`+rawBank`** to match MFDconnect conventions; pitch keeps **`−rawPitch`**; aircraft symbol remains fixed. **Live visual validation in the simulator is still pending.**
+- HUD bank display uses **`+rawBank`** to match MFDconnect conventions; pitch keeps **`−rawPitch`**; aircraft symbol remains fixed. **Subsequently verified in a live simulator session on December 11–12, 2026.**
 - Application manifests set to **1.0.0**; matrix and telemetry/intensity/file-map/release-prep docs added or updated as linked above.
 
 ---
@@ -219,7 +225,7 @@ CommBus / WASM modules / camera APIs remain out of scope for this branch.
 | CSP / IPC on Windows | Not run |
 | NSIS installer payload runtime check | Not run |
 
-### Owner checklist before any **public** v1.0.0 Release
+### Historical pre-release checklist (before the Windows validation session)
 
 1. **Required:** Windows x64 + Node **≥ 22.24.0 &lt; 23**: `npm ci`, tests, rebuild SEA, verify `--runtime-version` on **CLI**, **sidecar**, and **installed NSIS** binaries; publish `SHA256SUMS.txt` for the two public EXEs only after those files exist.
 2. **Strongly recommended before claiming in-flight quality:** flight-test SunRise, optional groups, haptics, HUD; tray Exit / AutoStart behaviour. If a Release ships before step 2, the notes must state live validation as **pending** (planned window 12–13 December 2026).
@@ -227,21 +233,15 @@ CommBus / WASM modules / camera APIs remain out of scope for this branch.
 
 ---
 
-## What this branch / `main` integration is (and is not)
+## Historical integration status
 
-**Is:** development source for v1.0.0 that may be fast-forwarded onto `main` after automated source checks.
-
-**Is not:** a GitHub Release/tag, a substitute for verified Windows EXEs, a claim that live MSFS/HID validation is complete, or a second merge of PR #2.
-
----
+The development branch initially contained source only. The main integration was subsequently built and tested on Windows, and v1.0.0 was tagged and released from commit `65e7a1e502dfa85cf509f71a2760abbd37cec0a0`. PR #2 was incorporated via cherry-pick, not a second merge.
 
 ## Pass 3 — reliability and regression fixes
 
 Reliability pass after an independent audit of `b35ae14`, published on `develop/v1.0.0` (see commits after `b35ae14`). Development preview — not a release.
 
-I currently do not have access to my Windows PC or flight simulation hardware. Automated tests have passed, but real-world validation with Microsoft Flight Simulator 2024 and WinWing Orion 2 hardware remains pending.
-
-Live hardware/simulator checks are planned for **12–13 December 2026** (intent only). Windows SEA runtime and NSIS verification remain separate gates.
+At this historical development pass, the agent did not have access to Windows or physical flight simulation hardware. The subsequent Windows builds, installation and live MSFS/HID checks are recorded in the final validation summary above.
 
 ### Fixes (no new features)
 
@@ -270,7 +270,7 @@ Live hardware/simulator checks are planned for **12–13 December 2026** (intent
 | `cargo audit` | warnings only (unic-\*, glib unsound, pin-project-lite yanked, …) |
 | `cargo check` | blocked (edition2024 / registry toolchain — environment limit) |
 
-Windows / MSFS / HID / SEA `--runtime-version` / NSIS validation remain **open**.
+At this pass these checks had not yet been run; the subsequent final Windows and simulator results are recorded above.
 
 ---
 
@@ -293,7 +293,7 @@ Small follow-up after review of Pass 3 (no new features).
 | `typecheck` / launcher `build` | OK |
 | `npm audit` ×2 | 0 vulnerabilities reported |
 
-Still **not** a Windows/MSFS/HID validation by itself. Source may land on `main`; public v1 EXE Release remains gated on Windows packaging verification.
+These were source-only checks. Subsequent Windows packaging and MSFS/HID validation are recorded above.
 
 ---
 
@@ -313,4 +313,4 @@ Host: Linux Cloud Agent · Node **v22.24.0** · base commit before docs: `18251f
 | `cargo` / `cargo audit` / `cargo check` | **Not available** on this host (no Rust toolchain installed) — residual Cargo warnings from earlier Pass 2 docs still apply; **not** a Windows native success |
 | Windows SEA / NSIS / EXE | **BUILD WINDOWS BLOQUÉ** — Linux host only; no Windows x64 environment for Cursor |
 
-Windows PE execution, NSIS install, live MSFS, and HID remain **open**. Planned live window: **12–13 December 2026**.
+Windows PE execution, NSIS installation and live MSFS/HID checks were subsequently completed. See the final release validation at the top of this document.
