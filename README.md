@@ -174,7 +174,7 @@ Effects include:
 - Engine RPM per engine (piston / turboprop / jet)
 - Afterburner per engine (where SimVars are present)
 - Touchdown pulse (normal touchdown velocity when associated with the current landing, otherwise vertical-speed fallback; optional compression reinforcement and time-based decay)
-- Ground roll rumble above 10 kt on the ground, including with engines off; speed-based intensity with optional contact surface and skidding data
+- Ground roll rumble above 3 kt on the ground, gentle on pavement and stronger on rough surfaces at taxi speed, including with engines off; speed-based intensity with optional contact surface and skidding data
 - Landing gear transit and gear drag
 - Stall buffet
 - G-force and transient acceleration buffet with an independent per-device intensity slider
