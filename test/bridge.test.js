@@ -145,7 +145,7 @@ describe('shared bridge runtime', () => {
     assert.ok(hid.writes.every((write) => write.path === 'mock://48484'))
     assert.ok(hid.writes.slice(0, -2).every(({ packet }) => packet[8] === 180))
     assert.deepEqual(hid.writes.slice(-2).map(({ packet }) => packet[8]), [0, 0])
-    await assert.rejects(bridge.testDevice('unknown'), /Unknown WinWing device/)
+    await assert.rejects(bridge.testDevice('unknown'), /Unknown WINCTRL device/)
   })
 
   it('reports Running then Stopped through getState', async () => {

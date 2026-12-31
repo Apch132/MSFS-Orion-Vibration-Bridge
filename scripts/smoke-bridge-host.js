@@ -217,7 +217,7 @@ async function main() {
     } else {
       info('PASS: SimConnect connected and structured state received from packaged sidecar')
       if (!hidConnected) {
-        info('note: no WinWing HID device detected (telemetry still valid)')
+        info('note: no WINCTRL HID device detected (telemetry still valid)')
       }
     }
 

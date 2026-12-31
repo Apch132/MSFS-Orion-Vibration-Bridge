@@ -137,7 +137,7 @@ export type MessageTree = {
 
 export const en: MessageTree = {
   app: {
-    title: 'WinWing MSFS Vibration Bridge',
+    title: 'WINCTRL MSFS Vibration Bridge',
     subtitle: 'Desktop launcher',
     dragHint: 'Drag to move · double-click to maximize',
   },

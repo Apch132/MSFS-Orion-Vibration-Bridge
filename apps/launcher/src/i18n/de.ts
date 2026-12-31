@@ -2,7 +2,7 @@ import type { MessageTree } from './en'
 
 export const de: MessageTree = {
   app: {
-    title: 'WinWing MSFS Vibration Bridge',
+    title: 'WINCTRL MSFS Vibration Bridge',
     subtitle: 'Desktop-Launcher',
     dragHint: 'Ziehen zum Verschieben · Doppelklick zum Maximieren',
   },

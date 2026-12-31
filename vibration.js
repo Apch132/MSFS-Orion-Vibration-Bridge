@@ -1,5 +1,5 @@
 /**
- * WinWing MSFS2024 Vibration Bridge — CLI entry
+ * WINCTRL MSFS2024 Vibration Bridge — CLI entry
  *
  * Thin process wrapper around the shared bridge runtime.
  * Usage:  node vibration.js
@@ -20,7 +20,7 @@ const {
 
 async function main() {
   console.log('╔══════════════════════════════════════════════╗')
-  console.log(`║  WinWing MSFS2024 Vibration Bridge  v${APP_VERSION}   ║`)
+  console.log(`║  WINCTRL MSFS2024 Vibration Bridge  v${APP_VERSION}   ║`)
   console.log('╚══════════════════════════════════════════════╝')
   console.log('  Ctrl+C to stop\n')
 

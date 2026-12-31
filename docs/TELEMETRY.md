@@ -173,5 +173,5 @@ Command `getTelemetry` returns the latest snapshot.
 ## Without MSFS / HID
 
 - Launcher remains usable; SimConnect shows Disconnected / Connecting.
-- Missing WinWing HID does not block telemetry.
+- Missing WINCTRL HID does not block telemetry.
 - Sidecar crash marks the last snapshot `stale` and SimConnect `error`.

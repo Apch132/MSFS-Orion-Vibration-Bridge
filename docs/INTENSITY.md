@@ -1,6 +1,6 @@
 # Vibration intensity model
 
-UI intensity sliders are **hardware ceilings** on the WinWing HID motor byte (`0..255`, 256 levels, never emit `256`).
+UI intensity sliders are **hardware ceilings** on the WINCTRL HID motor byte (`0..255`, 256 levels, never emit `256`).
 
 They do **not** make an effect more frequent. The bridge engine still decides *when* and *how strongly* (as a 0..1 dynamic factor) an effect fires from SimConnect conditions.
 

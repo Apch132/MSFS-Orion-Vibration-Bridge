@@ -1,7 +1,7 @@
 [package]
 name = "winwing-vibration-launcher"
 version = "1.0.0"
-description = "Desktop launcher for WinWing MSFS Vibration Bridge"
+description = "Desktop launcher for WINCTRL MSFS Vibration Bridge"
 authors = ["Apch132"]
 edition = "2021"
 

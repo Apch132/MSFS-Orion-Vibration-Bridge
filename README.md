@@ -1,8 +1,8 @@
-# WinWing MSFS Vibration Bridge
+# WINCTRL MSFS Vibration Bridge
 
-Unofficial Windows utility for driving vibration motors on supported WinWing Orion 2 controllers in Microsoft Flight Simulator using SimConnect telemetry.
+Unofficial Windows utility for driving vibration motors on supported WINCTRL (formerly WinWing) Orion 2 controllers in Microsoft Flight Simulator using SimConnect telemetry.
 
-**Stable release v1.0.0 — tested and working in MSFS 2024 with physical WinWing Orion 2 hardware.**
+**Stable release v1.0.0 — tested and working in MSFS 2024 with physical WINCTRL Orion 2 hardware.**
 
 [Download on GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.0.0) · [Download on Flightsim.to](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback)
 
@@ -46,7 +46,7 @@ The recommended interface for most users, with:
 *Screenshot of an earlier launcher version; the current interface may differ.*
 
 <p align="center">
-  <img src="docs/images/launcher-in-flight.png" alt="WinWing MSFS Vibration Bridge desktop launcher in flight" width="1200">
+  <img src="docs/images/launcher-in-flight.png" alt="WINCTRL MSFS Vibration Bridge desktop launcher in flight" width="1200">
 </p>
 
 ### Classic CLI
@@ -59,7 +59,7 @@ The original lightweight console interface remains available for:
 - scripting and direct console feedback.
 
 <p align="center">
-  <img src="docs/images/cli-in-flight.png" alt="WinWing MSFS Vibration Bridge classic CLI running with MSFS 2024" width="1200">
+  <img src="docs/images/cli-in-flight.png" alt="WINCTRL MSFS Vibration Bridge classic CLI running with MSFS 2024" width="1200">
 </p>
 
 ## CLI vs Desktop Launcher
@@ -79,7 +79,7 @@ Launcher preferences are stored by Tauri Store at `%APPDATA%\community.winwing.m
 
 **v1.0.0 is the latest stable release**, published on GitHub on December 11, 2026 and on Flightsim.to on December 12.
 
-**Tested and working with Microsoft Flight Simulator 2024 and physical WinWing Orion 2 hardware.** On December 11–12, 2026, the project maintainer successfully installed the Windows Desktop Launcher and verified its HUD and vibration output during a real simulator flight. The packaged bridge-host smoke test confirmed SimConnect SunRise, both supported HID bases and incoming telemetry. The standalone CLI was built and its embedded runtime verified on Windows; the live HUD and vibration checks were performed using the launcher.
+**Tested and working with Microsoft Flight Simulator 2024 and physical WINCTRL Orion 2 hardware.** On December 11–12, 2026, the project maintainer successfully installed the Windows Desktop Launcher and verified its HUD and vibration output during a real simulator flight. The packaged bridge-host smoke test confirmed SimConnect SunRise, both supported HID bases and incoming telemetry. The standalone CLI was built and its embedded runtime verified on Windows; the live HUD and vibration checks were performed using the launcher.
 
 | Validation | Result |
 |---|---|
@@ -106,13 +106,13 @@ Community contributions: [@bwood18](https://github.com/bwood18) and [@SkyRobotic
 
 | Item | Notes |
 |------|--------|
-| WinWing Orion 2 Throttle Base II | USB PID `0xBD64` |
+| WINCTRL Orion 2 Throttle Base II | USB PID `0xBD64` |
 | F-15EX throttle grips (left + right) | Vibration motors on each grip |
-| WinWing Orion 2 Joystick Base 2 | USB PID `0xBEA8` |
+| WINCTRL Orion 2 Joystick Base 2 | USB PID `0xBEA8` |
 | F-16 joystick grip | Vibration motor |
 | Microsoft Flight Simulator 2024 | Windows |
 
-Other WinWing PIDs, grips, or bases are **not** claimed to work.
+Other WINCTRL PIDs, grips, or bases are **not** claimed to work.
 
 ## Install from a release
 
@@ -196,7 +196,7 @@ Optional SimVars may be unavailable on some aircraft. Independent optional group
 - Windows
 - [Node.js](https://nodejs.org/) **22.24.0 or newer within Node 22** (`>=22.24.0 <23`; December 2026 security floor; build uses enhanced SEA with `@yao-pkg/pkg`)
 - MSFS 2024 installed (for SimConnect)
-- Compatible WinWing hardware connected
+- Compatible WINCTRL hardware connected
 
 ```bash
 npm ci
@@ -271,7 +271,7 @@ MSFS → createBridge() → host stdout (≤15 Hz) → Tauri → launcher UI / H
 ```
 
 - Without MSFS: launcher stays usable; SimConnect shows Disconnected / Connecting; HUD stays neutral.
-- Without WinWing HID: telemetry and HUD still work; HID status is independent.
+- Without WINCTRL HID: telemetry and HUD still work; HID status is independent.
 - Sidecar crash: last values marked stale; Start again after the host respawns.
 
 Smoke-test the **packaged** sidecar (not `node lib/bridge/host.js`):
@@ -309,16 +309,16 @@ Experimental HID research scripts are not part of the public runtime and are not
 ## Safety and disclaimer
 
 - Unofficial community software
-- Not affiliated with, approved by, or supported by WinWing or Microsoft
+- Not affiliated with, approved by, or supported by WINCTRL (formerly WinWing) or Microsoft
 - Use at your own risk; provided **without warranty** of any kind
 - Stop the software immediately if vibration behaviour is unexpected or excessive
 - **Never** use this software as a source of real-world flight information
 
 ## Credits
 
-During the reverse engineering of WinWing Orion 2 vibration support, one issue remained unsolved: although valid HID vibration commands were being sent, the motors would not stay active reliably.
+During the reverse engineering of WINCTRL Orion 2 vibration support, one issue remained unsolved: although valid HID vibration commands were being sent, the motors would not stay active reliably.
 
-After many unsuccessful experiments, I studied the [Ursa Minor FFB](https://github.com/rtroncoso/ursa-minor-ffb) project by [rtroncoso](https://github.com/rtroncoso). While no code from that project was reused, it helped me understand the communication behavior required by WinWing devices, which ultimately led to the solution.
+After many unsuccessful experiments, I studied the [Ursa Minor FFB](https://github.com/rtroncoso/ursa-minor-ffb) project by [rtroncoso](https://github.com/rtroncoso). While no code from that project was reused, it helped me understand the communication behavior required by WINCTRL devices, which ultimately led to the solution.
 
 Once that missing piece was understood, the Orion 2 implementation worked as expected.
 
@@ -347,7 +347,7 @@ Both the CLI and the Tauri launcher sidecar are packaged with `@yao-pkg/pkg --se
 
 **Before distributing Windows binaries:** use stable Node.js `>=22.24.0 <23` and a compatible Rust toolchain on Windows x64; install dependencies with `npm ci` and `npm --prefix apps/launcher ci`; run `npm test`, `npm run typecheck:launcher`, `npm run build:cli`, `npm run build:bridge-host`, and `npm run build:launcher`. Verify the embedded runtime with `--runtime-version` on the final CLI, built sidecar and sidecar extracted by installing the final NSIS package. Check installation, launcher startup and shutdown, and generate SHA-256 checksums for both distributed EXEs. Do not distribute binaries if these packaging/runtime checks fail.
 
-**Live validation:** run `npm run smoke:bridge-host` during a real MSFS 2024 flight and verify the HUD, haptic effects, disconnect/stop behaviour and supported WinWing hardware. For future releases, explicitly document any untested scenarios in the release notes. Do not claim successful live validation prematurely.
+**Live validation:** run `npm run smoke:bridge-host` during a real MSFS 2024 flight and verify the HUD, haptic effects, disconnect/stop behaviour and supported WINCTRL hardware. For future releases, explicitly document any untested scenarios in the release notes. Do not claim successful live validation prematurely.
 
 Merely updating Node on end-user machines does not change runtimes embedded in existing executables.
 
