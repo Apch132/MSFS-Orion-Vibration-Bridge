@@ -23,6 +23,8 @@ function defaultAircraftProfile(): VibrationProfile {
     touchdown: effect(100),
     groundRoll: effect(40),
     transonic: effect(55),
+    highSpeed: effect(100),
+    apu: effect(12),
   }
 }
 
@@ -39,6 +41,8 @@ function defaultHelicopterProfile(): VibrationProfile {
     touchdown: effect(100),
     groundRoll: effect(40),
     transonic: effect(0, false),
+    highSpeed: effect(100),
+    apu: effect(12),
   }
 }
 

@@ -89,6 +89,8 @@ export type MessageTree = {
     touchdown: string
     groundRoll: string
     transonic: string
+    highSpeed: string
+    apu: string
   }
   save: {
     saved: string
@@ -221,6 +223,8 @@ export const en: MessageTree = {
     touchdown: 'Touchdown',
     groundRoll: 'Ground roll',
     transonic: 'Transonic',
+    highSpeed: 'High speed (prop/glider)',
+    apu: 'APU',
   },
   save: {
     saved: 'Saved',

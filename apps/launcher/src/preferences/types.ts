@@ -29,6 +29,10 @@ export type VibrationProfile = {
   touchdown: EffectSettings
   groundRoll: EffectSettings
   transonic: EffectSettings
+  /** Airframe rumble at high airspeed (propeller aircraft and gliders). */
+  highSpeed: EffectSettings
+  /** APU rumble while all engines are off. */
+  apu: EffectSettings
 }
 
 export type LauncherPreferences = {
@@ -69,6 +73,8 @@ export const EFFECT_KEYS: EffectKey[] = [
   'touchdown',
   'groundRoll',
   'transonic',
+  'highSpeed',
+  'apu',
 ]
 
 export type SaveStatus = 'Saved' | 'Saving…' | 'Error'

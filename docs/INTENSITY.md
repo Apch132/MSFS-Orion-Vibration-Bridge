@@ -38,7 +38,9 @@ Defaults are **not** all 100%. They map former feel-unit peaks so the stock Airc
 | Stall | jet 70 / helo 25 | jet 1.0 / helo 0.45 | 70 | 56 | 70 feel; helo 25/0.45 |
 | Touchdown | `min(100, sink/6)` → factor `sink/600` | 0..1 | 100 | 100 | Hard landing can use full ceiling |
 | Ground roll | `max((GS/180)², taxi floor)`, floor ramps 0 → 1/36 from 3 to 10 kt (up to 3× on rough surfaces), × contact/global roughness (+ optional skid ≤1.35×) | 0..1 while on ground, GS>3 kt | 40 | 40 | About 2 of 255 when taxiing on pavement; engines-off taxi kept; no roll in flight |
-| Transonic | gaussian ≤55 (+supersonic) | 0..1 | 55 | 0 (off) | Peak ~55 feel-units |
+| Transonic | gaussian ≤55 (+supersonic), fades in from Mach 0.90 to 0.95 | 0..1 | 55 | 0 (off) | Peak ~55 feel-units; silent at airliner cruise |
+| High speed | `(TAS − 150) × 0.004` prop / `(TAS − 80) × 0.004` glider | 0..1 | 100 | 100 | Same output as before, now adjustable |
+| APU | `APU % / 100`, engines off | 0..1 | 12 | 12 | Same output as before, now adjustable |
 
 ### Pass 2 experimental cues (same sliders; individual effects not exhaustively flight-tested)
 

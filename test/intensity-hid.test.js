@@ -2,9 +2,14 @@
 
 const { describe, it } = require('node:test')
 const assert = require('node:assert/strict')
-const { scaleEffect, applyMaster, getDefaultBridgePreferences } = require('../lib/bridge/preferences')
+const {
+  scaleEffect,
+  applyMaster,
+  getDefaultBridgePreferences,
+  validateBridgePreferences,
+} = require('../lib/bridge/preferences')
 const { intensityToHidByte, HID_MAX } = require('../lib/vibration-core')
-const { computeMotorIntensities } = require('../lib/bridge/compute')
+const { computeMotorIntensities, transonicFactor } = require('../lib/bridge/compute')
 const { createTouchdownTracker } = require('../lib/vibration-core')
 const { DEVICE_CONFIG } = require('../lib/bridge/create-bridge')
 
@@ -428,5 +433,55 @@ describe('HID intensity semantics', () => {
     assert.equal(out['F15EX L'], 0)
     assert.ok(out['F16 JGRIP'] > 0)
     assert.ok(out['F16 JGRIP'] >= 255)
+  })
+})
+
+describe('separately adjustable background rumble', () => {
+  function run(state, mutate = () => {}) {
+    const prefs = getDefaultBridgePreferences()
+    for (const device of ['throttle', 'joystick']) mutate(prefs.profiles.aircraft[device])
+    return computeMotorIntensities({
+      state: { numberOfEngines: 1, engineType: 1, gForce: 1, onGround: 0, ...state },
+      preferences: prefs,
+      touchdown: createTouchdownTracker(),
+      nowMs: 1000,
+      meta: { lastEngineType: -1, lastEnginesRunning: -1 },
+      deviceConfig: DEVICE_CONFIG,
+    })
+  }
+
+  it('keeps the previous APU default and lets the APU slider change it', () => {
+    const apu = { onGround: 1, apuPctRpm: 100 }
+    assert.ok(Math.abs(run(apu)['F16 JGRIP'] - 30.6) < 0.01)
+    assert.equal(run(apu, (p) => { p.apu.enabled = false })['F16 JGRIP'], 0)
+  })
+
+  it('keeps the previous propeller high-speed default and makes it adjustable', () => {
+    const cruise = { engineType: 5, engCombustion1: 1, airspeedKnots: 300 }
+    assert.ok(Math.abs(run(cruise)['F16 JGRIP'] - 153) < 0.01)
+    assert.ok(Math.abs(run(cruise, (p) => { p.highSpeed.intensity = 50 })['F16 JGRIP'] - 76.5) < 0.01)
+    assert.equal(run(cruise, (p) => { p.highSpeed.enabled = false })['F16 JGRIP'], 0)
+  })
+
+  it('fills the new effects in for saved settings that lack them', () => {
+    const saved = getDefaultBridgePreferences()
+    delete saved.profiles.aircraft.throttle.apu
+    delete saved.profiles.aircraft.throttle.highSpeed
+    const { throttle } = validateBridgePreferences(saved).profiles.aircraft
+    assert.deepEqual(throttle.apu, { enabled: true, intensity: 12 })
+    assert.deepEqual(throttle.highSpeed, { enabled: true, intensity: 100 })
+  })
+
+  it('has no transonic buffet at airliner cruise and fades it in above Mach 0.90', () => {
+    assert.equal(transonicFactor(0.85), 0)
+    assert.equal(transonicFactor(0.9), 0)
+    assert.ok(transonicFactor(0.92) > 0 && transonicFactor(0.92) < transonicFactor(0.95))
+    assert.equal(transonicFactor(1), 1)
+  })
+
+  it('keeps the stall cue airborne with all engines out', () => {
+    const stalled = { engCombustion1: 0, stallWarning: 1 }
+    assert.ok(Math.abs(run(stalled)['F16 JGRIP'] - 178.5) < 0.01)
+    assert.equal(run({ ...stalled, onGround: 1 })['F16 JGRIP'], 0)
   })
 })

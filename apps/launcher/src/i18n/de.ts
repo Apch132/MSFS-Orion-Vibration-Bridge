@@ -88,6 +88,8 @@ export const de: MessageTree = {
     touchdown: 'Aufsetzen',
     groundRoll: 'Rollen am Boden',
     transonic: 'Transsonisch',
+    highSpeed: 'Hohes Tempo (Propeller/Segler)',
+    apu: 'APU',
   },
   save: {
     saved: 'Gespeichert',

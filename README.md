@@ -178,11 +178,12 @@ Effects include:
 - Landing gear transit and gear drag
 - Stall buffet
 - G-force and transient acceleration buffet with an independent per-device intensity slider
-- Transonic / supersonic buffet
+- Transonic / supersonic buffet above Mach 0.90
+- High-speed airframe rumble for propeller aircraft and gliders, with its own intensity slider
 - Speed brake routed to both throttle and joystick motors, with an independent per-device intensity slider
 - Flap buffet
 - Helicopter rotor rumble (including autorotation), freewheel, ETL and heuristic VRS cues
-- Light APU vibration when engines are off
+- Light APU vibration when engines are off, with its own intensity slider
 
 The Stall effect activates while the MSFS `STALL WARNING` boolean signal is active. The UI displays this warning as **On** or **Off**; the effect’s enable toggle and intensity slider control its haptic output.
 
