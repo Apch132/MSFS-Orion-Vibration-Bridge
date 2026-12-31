@@ -117,8 +117,12 @@ Independent definition/request packs. Values stay `null` until a valid sample ar
 | warnings_opt (17) | MASTER WARNING/CAUTION ACTIVE | telemetry `null` (unknown) |
 | contact_extra (18) | CONTACT POINT IS ON GROUND :3–24 | no tail strike cue |
 | weight_opt (19) | TOTAL WEIGHT | no extra soft-ground rumble |
+| engine_start (20) | GENERAL ENG STARTER :1–4 | no engine start cue |
+| reverse_nozzle (21) | TURB ENG REVERSE NOZZLE PERCENT :1–4 | constant reverse rumble if the engaged flag is set |
+| pushback (22) | PUSHBACK ATTACHED | no pushback cue |
+| engine_failure (23) | ENG FAILED / ENG ON FIRE :1–4 | no engine failure cue |
 
-Contact indices `:0–2` for `CONTACT POINT_*` are **anonymous probes** (not assumed nose/left/right). `GEAR IS ON GROUND:0/1/2` uses documented center/left/right gear indices.
+Contact indices `:0–2` for `CONTACT POINT_*` are **anonymous probes** (not assumed nose/left/right). `GEAR IS ON GROUND:0/1/2` uses documented center/left/right gear indices. Soft ground is told apart by side only while the contact points match these gear flags.
 
 Optional UI fields (no HUD redesign): `aircraftState.masterWarning` / `masterCaution` ∈ `{ null, false, true }`.
 

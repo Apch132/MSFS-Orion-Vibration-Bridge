@@ -177,8 +177,11 @@ Effects include:
 - Ground roll rumble above 3 kt on the ground, very light on pavement, stronger on rough surfaces, including with engines off; speed-based intensity with optional contact surface and skidding data
 - Short surface bumps while taxiing, evenly spaced on pavement and irregular on rough ground
 - Strong shake for heavy aircraft on soft ground, swapping between the left and right throttle grip
-- Wheel braking: swells for about two seconds when the brakes bite, then a light rumble that fades out as the aircraft stops
+- Wheel braking: swells for about two seconds when the brakes bite, then a light rumble that fades out as the aircraft stops, with a short jolt when a hard stop ends
 - Skidding wheels: mostly on the joystick when the nose wheel slides in a turn that is too fast, on all grips under braking
+- Jet engine start: a rumble on the matching throttle that grows from nothing while the starter runs, one jolt at light-off, then calm at idle; a soft run-down after shutdown
+- Reverse thrust per engine, touchdown wheel by wheel, real runway and grass bumps, pushback start and stop
+- Gear legs locking, flaps starting and stopping, a failed engine shaking its own throttle grip, rough air
 - Strong tail strike shake during rotation or flare (on aircraft with a tail contact point)
 - Landing gear transit and gear drag
 - Stall buffet

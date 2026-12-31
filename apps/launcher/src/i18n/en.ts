@@ -96,6 +96,7 @@ export type MessageTree = {
     skid: string
     softGround: string
     tailStrike: string
+    reverseThrust: string
   }
   save: {
     saved: string
@@ -235,6 +236,7 @@ export const en: MessageTree = {
     skid: 'Skidding',
     softGround: 'Soft ground (heavy aircraft)',
     tailStrike: 'Tail strike',
+    reverseThrust: 'Reverse thrust',
   },
   save: {
     saved: 'Saved',

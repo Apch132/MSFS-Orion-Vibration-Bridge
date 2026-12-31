@@ -288,7 +288,7 @@ describe('Pass 3.1: preferences do not advance physics', () => {
     })
     await bridge.start()
     bridge.ingestSimSample({
-      onGround: 0,
+      onGround: 1,
       engCombustion1: 1,
       engineRpm1: 8000,
       engPctMaxRpm1: 80,

@@ -95,6 +95,7 @@ export const de: MessageTree = {
     skid: 'Rutschen',
     softGround: 'Weicher Boden (schwere Flugzeuge)',
     tailStrike: 'Heckaufsetzer',
+    reverseThrust: 'Schubumkehr',
   },
   save: {
     saved: 'Gespeichert',

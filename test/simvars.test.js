@@ -342,7 +342,7 @@ describe('ground-roll / touchdown / accel compute', () => {
   it('multi-engine jet uses pct max rpm independently', () => {
     const out = computeMotorIntensities({
       state: {
-        onGround: 0,
+        onGround: 1,
         groundSpeedKnots: 0,
         numberOfEngines: 2,
         engCombustion1: 1,

@@ -64,6 +64,10 @@ Groups register/request separately (`OPTIONAL_GROUPS`). One definition exception
 | warnings_opt | 17 | `MASTER CAUTION ACTIVE` | Bool | same | event-ish | yes | yes | no | new | telemetry tri-state only | null | code+docs |
 | contact_extra | 18 | `CONTACT POINT IS ON GROUND:3..24` | Bool | Anonymous; tail point learned at runtime | SIM_FRAME | yes | yes | no | new | tail strike | none | code+docs |
 | weight_opt | 19 | `TOTAL WEIGHT` | Pounds | N/A | SIM_FRAME | yes | yes | no | new | soft-ground rumble | none | code+docs |
+| engine_start | 20 | `GENERAL ENG STARTER:1–4` | Bool | 1–4 | SIM_FRAME | yes | yes | no | new | jet engine start cue | none | code+docs |
+| reverse_nozzle | 21 | `TURB ENG REVERSE NOZZLE PERCENT:1–4` | Percent | 1–4 | SIM_FRAME | yes | yes | no | new | reverse thrust per engine | engaged flag | code+docs |
+| pushback | 22 | `PUSHBACK ATTACHED` | Bool | N/A | SIM_FRAME | yes | yes | no | new | pushback cue | none | code+docs |
+| engine_failure | 23 | `ENG FAILED:1–4`, `ENG ON FIRE:1–4` | Bool | 1–4 | SIM_FRAME | yes | yes | no | new | engine failure cue | none | code+docs |
 
 \*SURFACE CONDITION / INFO VALID documented in 2024 retail miscellaneous page; treat 2020 parity as historical where present in 2020 HTML docs.
 

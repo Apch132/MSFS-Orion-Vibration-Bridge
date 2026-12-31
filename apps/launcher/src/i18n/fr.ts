@@ -95,6 +95,7 @@ export const fr: MessageTree = {
     skid: 'Glissade',
     softGround: 'Sol meuble (avions lourds)',
     tailStrike: 'Toucher de queue',
+    reverseThrust: 'Inverseurs de poussée',
   },
   save: {
     saved: 'Enregistré',

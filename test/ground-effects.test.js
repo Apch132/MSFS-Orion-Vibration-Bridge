@@ -53,6 +53,10 @@ function createRig(initial = {}) {
   }
 }
 
+const joystickOnly = (rig) => (ms, changes) => (
+  rig.runMotors(ms, changes).map((motors) => motors['F16 JGRIP'])
+)
+
 /** Number of separate stretches above the threshold. */
 function countPulses(samples, threshold) {
   return samples.filter((v, i) => v > threshold && !(samples[i - 1] > threshold)).length
@@ -106,8 +110,17 @@ describe('braking', () => {
     for (const id of ['throttle', 'joystick']) {
       rig.preferences.profiles.aircraft[id].surfaceBumps.enabled = false
     }
+    rig.run = joystickOnly(rig)
     return rig
   }
+
+  it('is half as strong on the throttle grips', () => {
+    const samples = brakingRig(20).runMotors(1000, { brakeLeft: 1 })
+    const peak = (label) => Math.max(...samples.map((m) => m[label]))
+    assert.ok(peak('F15EX L') > 9 && peak('F15EX L') < 12, `throttle ${peak('F15EX L')}`)
+    assert.equal(peak('F15EX R'), peak('F15EX L'))
+    assert.ok(peak('F16 JGRIP') > 19)
+  })
 
   it('swells for about two seconds when the brakes bite and springs back while they are held', () => {
     const rig = brakingRig(20)
@@ -133,20 +146,42 @@ describe('braking', () => {
     assert.equal(released.at(-1), before)
   })
 
-  it('fades to silence while the aircraft brakes to a stop', () => {
+  /** Brakes from 20 kt at a steady rate, then stands for a second. */
+  function brakeToStop(ktPerSecond, pedal = 1) {
     const rig = brakingRig(20)
     rig.run(1000)
-    const samples = []
-    for (let kt = 20; kt >= 0; kt -= 0.2) {
-      samples.push(...rig.run(20, { groundSpeedKnots: kt, brakeLeft: 1, brakeRight: 1 }))
+    const rolling = []
+    for (let kt = 20; kt > 1; kt -= ktPerSecond / 50) {
+      rolling.push(...rig.run(20, { groundSpeedKnots: kt, brakeLeft: pedal, brakeRight: pedal }))
     }
-    assert.ok(Math.max(...samples) > 16)
-    assert.ok(samples.every((v, i) => i === 0 || Math.abs(v - samples[i - 1]) < 3))
-    assert.equal(rig.run(20, { groundSpeedKnots: 0 }).at(-1), 0)
+    return { rolling, stopped: rig.run(1000, { groundSpeedKnots: 0 }) }
+  }
+
+  it('fades to silence while the aircraft brakes gently to a stop', () => {
+    const { rolling, stopped } = brakeToStop(1.5)
+    assert.ok(Math.max(...rolling) > 16)
+    assert.ok(rolling.every((v, i) => i === 0 || Math.abs(v - rolling[i - 1]) < 3))
+    assert.equal(Math.max(...stopped), 0)
+  })
+
+  it('springs back once with a short jolt after a hard stop', () => {
+    const { rolling, stopped } = brakeToStop(9)
+    assert.ok(rolling.at(-1) < 5)
+    assert.ok(Math.max(...stopped) > 35 && Math.max(...stopped) < 45, `jolt ${Math.max(...stopped)}`)
+    assert.equal(countPulses(stopped, 2), 1)
+    assert.equal(Math.max(...stopped.slice(30)), 0)
+    assert.ok(Math.max(...brakeToStop(4).stopped) < Math.max(...stopped) * 0.7)
+  })
+
+  it('does not jolt without brakes or after a reposition', () => {
+    assert.equal(Math.max(...brakeToStop(9, 0).stopped), 0)
+    const rig = brakingRig(100)
+    rig.run(1000)
+    assert.equal(Math.max(...rig.run(1000, { groundSpeedKnots: 0, brakeLeft: 1 })), 0)
   })
 
   it('does not add a bump on top of the brake swell', () => {
-    const samples = createRig({ groundSpeedKnots: 20 }).run(6000, { brakeLeft: 1 })
+    const samples = joystickOnly(createRig({ groundSpeedKnots: 20 }))(6000, { brakeLeft: 1 })
     assert.ok(Math.max(...samples) < 48)
   })
 
@@ -175,7 +210,7 @@ describe('soft ground', () => {
     }
     assert.ok(samples.every((m, i) => Math.max(left[i], right[i]) > 120))
     const stick = samples.map((m) => m['F16 JGRIP'])
-    assert.ok(Math.min(...stick) > 100 && Math.max(...stick) < 120)
+    assert.ok(Math.min(...stick) > 205 && Math.max(...stick) < 230)
   })
 
   it('grows with weight and needs soft ground, wheels down and some speed', () => {
@@ -199,11 +234,11 @@ describe('skidding', () => {
   const extra = (changes, start = {}) => {
     const rig = createRig({ ...wheel, ...start })
     rig.runMotors(3000) // let the brake swell pass
-    const before = peak(rig.runMotors(200), 'F16 JGRIP')
+    const before = rig.runMotors(200)
     const samples = rig.runMotors(1000, changes)
     return {
-      joystick: peak(samples, 'F16 JGRIP') - before,
-      throttle: peak(samples, 'F15EX L') - before,
+      joystick: peak(samples, 'F16 JGRIP') - peak(before, 'F16 JGRIP'),
+      throttle: peak(samples, 'F15EX L') - peak(before, 'F15EX L'),
     }
   }
 
@@ -213,13 +248,14 @@ describe('skidding', () => {
     const full = extra({ contactIsSkidding0: 1, contactSkidFactor0: 1 }, braking)
     assert.ok(slight.joystick > 10 && slight.joystick < 30, `slight ${slight.joystick}`)
     assert.ok(full.joystick > 45 && full.joystick < 60, `full ${full.joystick}`)
-    assert.equal(full.throttle, full.joystick)
+    assert.ok(Math.abs(full.throttle - full.joystick) < 0.001)
   })
 
   it('is felt mostly on the joystick when the nose wheel slides', () => {
     const slide = extra({ contactIsSkidding0: 1, contactSkidFactor0: 1 })
-    assert.ok(slide.joystick > 175 && slide.joystick < 195, `joystick ${slide.joystick}`)
-    assert.ok(slide.throttle > 5 && slide.throttle < 20, `throttle ${slide.throttle}`)
+    assert.ok(slide.joystick > 175 && slide.joystick < 210, `joystick ${slide.joystick}`)
+    // Only the ground roll, which gets a little rougher with the skid factor.
+    assert.ok(slide.throttle < 3, `throttle ${slide.throttle}`)
   })
 
   it('needs a skidding wheel on the ground and some speed', () => {
@@ -252,8 +288,8 @@ describe('turning too fast', () => {
   it('shakes the joystick in a fast turn, in both directions and through north', () => {
     for (const rate of [18, -18]) {
       const { joystick, throttle } = turn(25, rate, rate > 0 ? 350 : 10)
-      assert.ok(joystick > 175 && joystick < 190, `joystick ${joystick}`)
-      assert.ok(throttle > 8 && throttle < 13, `throttle ${throttle}`)
+      assert.ok(joystick > 195 && joystick < 210, `joystick ${joystick}`)
+      assert.ok(throttle < 1, `throttle ${throttle}`)
     }
   })
 
@@ -315,9 +351,111 @@ describe('jet idle on the ground', () => {
     assert.equal(at({ ...takeoff, engN1_1: 90, engN1_2: 90 }), at(takeoff))
   })
 
-  it('is unchanged in flight or without N1 data', () => {
-    const plain = at({})
-    assert.ok(plain > 10)
-    assert.equal(at({ onGround: 0, engN1_1: 22, engN1_2: 22 }), plain)
+  it('is unchanged without N1 data', () => {
+    assert.ok(at({}) > 10)
+  })
+
+  it('fades out after lift-off', () => {
+    const thrust = { engPctMaxRpm1: 90, engPctMaxRpm2: 90, engN1_1: 90, engN1_2: 90 }
+    const rig = createRig({ ...jets, ...thrust })
+    const [takeoff] = rig.run(20)
+    const climb = rig.run(8000, { onGround: 0 })
+    assert.ok(climb[25] > takeoff * 0.9)
+    assert.ok(climb.at(-1) === 0)
+    assert.equal(at({ ...thrust, onGround: 0 }), 0)
+  })
+})
+
+describe('nose wheel slide without a skid factor (A350)', () => {
+  /** A turn with the flag flickering and the factor at zero, as recorded in the sim. */
+  function slide(kt, rate, changes = {}) {
+    const rig = createRig({
+      groundSpeedKnots: kt, headingDeg: 0, contactOnGround0: 1, contactSurfaceType0: ASPHALT,
+    })
+    rig.runMotors(1000)
+    const samples = []
+    for (let t = 0; t < 4000; t += 20) {
+      samples.push(...rig.runMotors(20, {
+        headingDeg: (rate * t) / 1000,
+        contactIsSkidding0: t % 200 < 100 ? 1 : 0,
+        contactSkidFactor0: 0,
+        ...changes,
+      }))
+    }
+    // Skip the start, and the 100 ms stutter by taking the strongest of each period.
+    const strong = (label) => {
+      const values = samples.slice(50).map((m) => m[label])
+      return values.map((_, i) => Math.max(...values.slice(i, i + 5))).slice(0, -5)
+    }
+    return { joystick: strong('F16 JGRIP'), throttle: strong('F15EX L') }
+  }
+
+  it('is strong on the joystick, comes and goes, and is not drowned by bumps on the throttle', () => {
+    const { joystick, throttle } = slide(23, 9) // 0.19 g
+    assert.ok(Math.min(...joystick) > 105 && Math.max(...joystick) > 150 && Math.max(...joystick) < 180,
+      `${Math.min(...joystick)}..${Math.max(...joystick)}`)
+    assert.ok(Math.max(...throttle) < 1, `throttle ${Math.max(...throttle)}`)
+    assert.ok(Math.max(...slide(32, 10).joystick) > 180)
+    const thrust = { engCombustion1: 1, engCombustion2: 1, engPctMaxRpm1: 45, engPctMaxRpm2: 45, engN1_1: 45, engN1_2: 45 }
+    assert.ok(Math.max(...slide(23, 9, thrust).throttle) < 1)
+  })
+
+  it('is also felt when the brakes are on in the turn, but not without the flag', () => {
+    assert.ok(Math.min(...slide(23, 9, { brakeLeft: 1 }).joystick) > 110)
+    assert.ok(Math.max(...slide(23, 5, { contactIsSkidding0: 0 }).joystick) < 50)
+  })
+})
+
+describe('jet engine start', () => {
+  const off = { engN2_1: 0, engN2_2: 0, engStarter1: 0, engStarter2: 0 }
+
+  /** Starts engine 2 like the recorded A350: 41 s of starter, light-off after 23 s. */
+  function start(changes = {}) {
+    const rig = createRig({ ...off, ...changes })
+    const samples = []
+    for (let s = 0; s < 70; s += 0.1) {
+      samples.push(...rig.runMotors(100, {
+        engN2_2: Math.min(57, s * 1.2),
+        engStarter2: s < 41 ? 1 : 0,
+        engCombustion2: s >= 23 ? 1 : 0,
+        ...changes,
+      }))
+    }
+    return (label) => samples.map((m) => m[label])
+  }
+
+  it('grows from nothing, jolts once at light-off, then calms down on the matching grip', () => {
+    const right = start()('F15EX R')
+    const at = (s) => right[s * 50]
+    assert.ok(at(3) > 0 && at(3) < 0.5 && at(10) < 3, `${at(3)} ${at(10)}`)
+    const cranking = right.slice(0, 23 * 50)
+    assert.ok(cranking.every((v, i) => i === 0 || (v >= cranking[i - 1] && v - cranking[i - 1] < 0.5)))
+    const jolt = Math.max(...right)
+    assert.ok(jolt > 35 && jolt < 46, `jolt ${jolt}`)
+    assert.ok(cranking.at(-1) > 8 && cranking.at(-1) < jolt / 2, `before ${cranking.at(-1)}`)
+    assert.equal(countPulses(right, 20), 1)
+    const calming = right.slice(24 * 50)
+    assert.ok(calming.every((v, i) => i === 0 || v <= calming[i - 1]))
+    assert.ok(at(35) < at(25) * 0.6)
+    assert.equal(at(50), 0)
+    assert.equal(Math.max(...start()('F15EX L')), 0)
+    assert.ok(Math.max(...start()('F16 JGRIP')) < jolt * 0.6)
+  })
+
+  it('is not covered by the APU, which returns when the start is aborted', () => {
+    const rig = createRig({ ...off, apuPctRpm: 100 })
+    for (const device of Object.values(rig.preferences.profiles.aircraft)) device.apu.enabled = true
+    const right = (ms, changes) => rig.runMotors(ms, changes).at(-1)['F15EX R']
+    const apu = right(1000)
+    assert.ok(apu > 25)
+    assert.ok(right(2000, { engStarter2: 1, engN2_2: 10 }) < 6)
+    assert.equal(right(4000, { engStarter2: 0, engN2_2: 0 }), apu)
+  })
+
+  it('stays silent without a reported starter, with a stuck one, or for a piston engine', () => {
+    assert.equal(Math.max(...start({ engStarter2: null })('F15EX R')), 0)
+    assert.equal(Math.max(...start({ engN2_2: 80 })('F15EX R')), 0)
+    const piston = (n) => start({ engineType: 0, engStarter2: n })('F15EX R')
+    assert.deepEqual(piston(1), piston(0))
   })
 })

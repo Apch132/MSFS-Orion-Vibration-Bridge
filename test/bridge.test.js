@@ -175,7 +175,7 @@ describe('shared bridge runtime', () => {
       numberOfEngines: 1,
       engineType: 1,
       engineRpm1: 8000,
-      onGround: 0,
+      onGround: 1,
     })
     bridge._internals.sendVibration()
     const before = bridge.getMotorIntensities()['F15EX L'] || 0

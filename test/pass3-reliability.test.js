@@ -202,7 +202,7 @@ describe('Pass 3 P1: core watchdog & safe emission', () => {
         engineRpm1: 8000,
         engineType: 1,
         numberOfEngines: 1,
-        onGround: 0,
+        onGround: 1,
         gForce: 1,
       })),
     })

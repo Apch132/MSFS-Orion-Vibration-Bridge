@@ -42,6 +42,7 @@ export type VibrationProfile = {
   /** Tail touching the ground during rotation or flare. */
   softGround: EffectSettings
   tailStrike: EffectSettings
+  reverseThrust: EffectSettings
 }
 
 export type LauncherPreferences = {
@@ -89,6 +90,7 @@ export const EFFECT_KEYS: EffectKey[] = [
   'skid',
   'softGround',
   'tailStrike',
+  'reverseThrust',
 ]
 
 export type SaveStatus = 'Saved' | 'Saving…' | 'Error'
