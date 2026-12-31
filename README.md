@@ -171,10 +171,15 @@ finalOutput  = clamp(sum(activeEffects) × (master / 100), 0, 255)
 
 Effects include:
 
-- Engine RPM per engine (piston / turboprop / jet)
+- Engine RPM per engine (piston / turboprop / jet), reduced for jets at idle on the ground
 - Afterburner per engine (where SimVars are present)
 - Touchdown pulse (normal touchdown velocity when associated with the current landing, otherwise vertical-speed fallback; optional compression reinforcement and time-based decay)
-- Ground roll rumble above 3 kt on the ground, gentle on pavement and stronger on rough surfaces at taxi speed, including with engines off; speed-based intensity with optional contact surface and skidding data
+- Ground roll rumble above 3 kt on the ground, very light on pavement, stronger on rough surfaces, including with engines off; speed-based intensity with optional contact surface and skidding data
+- Short surface bumps while taxiing, evenly spaced on pavement and irregular on rough ground
+- Strong shake for heavy aircraft on soft ground, swapping between the left and right throttle grip
+- Wheel braking: swells for about two seconds when the brakes bite, then a light rumble that fades out as the aircraft stops
+- Skidding wheels: mostly on the joystick when the nose wheel slides in a turn that is too fast, on all grips under braking
+- Strong tail strike shake during rotation or flare (on aircraft with a tail contact point)
 - Landing gear transit and gear drag
 - Stall buffet
 - G-force and transient acceleration buffet with an independent per-device intensity slider

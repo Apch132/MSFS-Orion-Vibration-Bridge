@@ -25,6 +25,11 @@ function defaultAircraftProfile(): VibrationProfile {
     transonic: effect(55),
     highSpeed: effect(100),
     apu: effect(12),
+    surfaceBumps: effect(40),
+    braking: effect(40),
+    skid: effect(80),
+    softGround: effect(80),
+    tailStrike: effect(80),
   }
 }
 
@@ -43,6 +48,11 @@ function defaultHelicopterProfile(): VibrationProfile {
     transonic: effect(0, false),
     highSpeed: effect(100),
     apu: effect(12),
+    surfaceBumps: effect(40),
+    braking: effect(40),
+    skid: effect(80),
+    softGround: effect(80),
+    tailStrike: effect(80),
   }
 }
 

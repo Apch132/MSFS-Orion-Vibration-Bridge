@@ -33,6 +33,15 @@ export type VibrationProfile = {
   highSpeed: EffectSettings
   /** APU rumble while all engines are off. */
   apu: EffectSettings
+  /** Short bumps while taxiing, spaced by distance travelled. */
+  surfaceBumps: EffectSettings
+  /** Wheel braking on the ground. */
+  braking: EffectSettings
+  /** Wheels sliding over the ground. */
+  skid: EffectSettings
+  /** Tail touching the ground during rotation or flare. */
+  softGround: EffectSettings
+  tailStrike: EffectSettings
 }
 
 export type LauncherPreferences = {
@@ -75,6 +84,11 @@ export const EFFECT_KEYS: EffectKey[] = [
   'transonic',
   'highSpeed',
   'apu',
+  'surfaceBumps',
+  'braking',
+  'skid',
+  'softGround',
+  'tailStrike',
 ]
 
 export type SaveStatus = 'Saved' | 'Saving…' | 'Error'

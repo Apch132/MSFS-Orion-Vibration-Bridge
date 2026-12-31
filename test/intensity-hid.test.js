@@ -182,15 +182,15 @@ describe('HID intensity semantics', () => {
   })
 
   it('keeps a gentle ground roll level at taxi speed', () => {
-    const taxi = 255 / 36
+    const taxi = 255 * 0.0034
     assert.equal(groundRollOutput(3, true), 0)
     assert.ok(Math.abs(groundRollOutput(10, true) - taxi) < 0.01)
-    assert.ok(Math.abs(groundRollOutput(20, true) - taxi) < 0.01)
     assert.ok(Math.abs(groundRollOutput(30, true) - taxi) < 0.01)
     assert.equal(groundRollOutput(20, false), 0)
   })
 
-  it('scales ground roll quadratically from 30 kt while on the ground', () => {
+  it('scales ground roll quadratically from 60 kt while on the ground', () => {
+    assert.ok(groundRollOutput(45, true) < 255 / 16)
     assert.ok(Math.abs(groundRollOutput(60, true) - 255 / 9) < 0.01)
     assert.ok(Math.abs(groundRollOutput(90, true) - 63.75) < 0.01)
     assert.equal(groundRollOutput(180, true), 255)

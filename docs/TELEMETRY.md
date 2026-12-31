@@ -101,7 +101,7 @@ Required pack. A failure here blocks SimConnect telemetry.
 | CATEGORY | STRING256 | category |
 | ATC TYPE | STRING32 | atcType |
 
-### Optional groups (def/req 10–17)
+### Optional groups (def/req 10–19)
 
 Independent definition/request packs. Values stay `null` until a valid sample arrives (`null` ≠ valid `0`). A SimConnect exception disables **only the mapped group** when `sendId`/`index` matches; core telemetry stays up. Status: `getState().optionalGroups`.
 
@@ -115,6 +115,8 @@ Independent definition/request packs. Values stay `null` until a valid sample ar
 | helo_opt (15) | FREEWHEELING UNIT ENGAGED; ROTOR RPM; DISK CONING PCT | rotor % core; ignore freewheel/coning |
 | touchdown_diag (16) | PLANE TOUCHDOWN NORMAL VELOCITY (last TD; consume once) | airborne vertical speed |
 | warnings_opt (17) | MASTER WARNING/CAUTION ACTIVE | telemetry `null` (unknown) |
+| contact_extra (18) | CONTACT POINT IS ON GROUND :3–24 | no tail strike cue |
+| weight_opt (19) | TOTAL WEIGHT | no extra soft-ground rumble |
 
 Contact indices `:0–2` for `CONTACT POINT_*` are **anonymous probes** (not assumed nose/left/right). `GEAR IS ON GROUND:0/1/2` uses documented center/left/right gear indices.
 

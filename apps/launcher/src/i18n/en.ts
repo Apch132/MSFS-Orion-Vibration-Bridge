@@ -91,6 +91,11 @@ export type MessageTree = {
     transonic: string
     highSpeed: string
     apu: string
+    surfaceBumps: string
+    braking: string
+    skid: string
+    softGround: string
+    tailStrike: string
   }
   save: {
     saved: string
@@ -225,6 +230,11 @@ export const en: MessageTree = {
     transonic: 'Transonic',
     highSpeed: 'High speed (prop/glider)',
     apu: 'APU',
+    surfaceBumps: 'Surface bumps',
+    braking: 'Braking',
+    skid: 'Skidding',
+    softGround: 'Soft ground (heavy aircraft)',
+    tailStrike: 'Tail strike',
   },
   save: {
     saved: 'Saved',

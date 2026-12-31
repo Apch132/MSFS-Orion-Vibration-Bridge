@@ -50,7 +50,7 @@ Groups register/request separately (`OPTIONAL_GROUPS`). One definition exception
 | contact_state | 11 | `CONTACT POINT IS ON GROUND:0..2` | Bool | Anonymous | SIM_FRAME | yes | yes | no | present → isolated | contact aggregate | SIM ON GROUND | code+docs |
 | contact_state | 11 | `GEAR IS ON GROUND:0..2` | Bool | **Landing gear indices:** 0 center, 1 left, 2 right | SIM_FRAME | yes | yes | no | new | secondary contact | SIM ON GROUND | code+docs |
 | contact_surface | 12 | `CONTACT POINT SURFACE TYPE:0..2` | Enum | Anonymous; **projects to ground even in air** — use only when that point is on ground | SIM_FRAME | limited | yes | 2024 docs emphasize name/index | new | per-contact roughness | global SURFACE TYPE | code+docs |
-| contact_surface | 12 | `CONTACT POINT IS SKIDDING:0..2` | Bool | Anonymous | SIM_FRAME | yes | yes | no | new | diagnostic | none | code+docs |
+| contact_surface | 12 | `CONTACT POINT IS SKIDDING:0..2` | Bool | Anonymous | SIM_FRAME | yes | yes | no | new | skid effect | none | code+docs |
 | contact_surface | 12 | `CONTACT POINT SKIDDING FACTOR:0..2` | Percent Over 100 (0–1) | Anonymous | SIM_FRAME | yes | yes | no | new | light roll boost if on ground | none | code+docs |
 | accel | 13 | `ACCELERATION BODY X/Y/Z` | ft/s² | Body axes | SIM_FRAME | yes | yes | no | present → +rot | rising-edge buffet | G FORCE only | code+docs |
 | accel | 13 | `ROTATION ACCELERATION BODY X/Y/Z` | rad/s² | Body axes | SIM_FRAME | yes | yes | no | new | capped rising-edge | none | code+docs |
@@ -62,6 +62,8 @@ Groups register/request separately (`OPTIONAL_GROUPS`). One definition exception
 | touchdown_diag | 16 | `PLANE TOUCHDOWN NORMAL VELOCITY` | ft/s | N/A — **last** touchdown, persists | on transition only | yes | yes | no | new | consume once on ground-contact edge | vert speed | code+docs |
 | warnings_opt | 17 | `MASTER WARNING ACTIVE` | Bool | N/A; SDK: read/set, **no sim effect** | event-ish | yes | yes | no | new | telemetry tri-state only | null | code+docs |
 | warnings_opt | 17 | `MASTER CAUTION ACTIVE` | Bool | same | event-ish | yes | yes | no | new | telemetry tri-state only | null | code+docs |
+| contact_extra | 18 | `CONTACT POINT IS ON GROUND:3..24` | Bool | Anonymous; tail point learned at runtime | SIM_FRAME | yes | yes | no | new | tail strike | none | code+docs |
+| weight_opt | 19 | `TOTAL WEIGHT` | Pounds | N/A | SIM_FRAME | yes | yes | no | new | soft-ground rumble | none | code+docs |
 
 \*SURFACE CONDITION / INFO VALID documented in 2024 retail miscellaneous page; treat 2020 parity as historical where present in 2020 HTML docs.
 

@@ -90,6 +90,11 @@ export const fr: MessageTree = {
     transonic: 'Transsonique',
     highSpeed: 'Haute vitesse (hélice/planeur)',
     apu: 'APU',
+    surfaceBumps: 'Bosses au sol',
+    braking: 'Freinage',
+    skid: 'Glissade',
+    softGround: 'Sol meuble (avions lourds)',
+    tailStrike: 'Toucher de queue',
   },
   save: {
     saved: 'Enregistré',
