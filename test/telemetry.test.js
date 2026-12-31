@@ -345,3 +345,52 @@ describe('createBridge telemetry emission', () => {
     assert.equal(snap.connection.simconnect, 'disconnected')
   })
 })
+
+describe('flight events with gradual movement', () => {
+  /** Feed a parameter sweep at ~30 Hz, like real SimConnect samples. */
+  function sweep(detector, toRaw, { seconds = 10, startMs = 1000 } = {}) {
+    const kinds = []
+    const frames = seconds * 30
+    for (let i = 0; i <= frames; i++) {
+      const t = startMs + i * 33
+      const snap = buildTelemetrySnapshot(
+        { title: 'A', numberOfEngines: 2, onGround: 0, ...toRaw(i / frames) },
+        { simConnected: true },
+        t,
+      )
+      kinds.push(...detector.observe(snap, t).map((event) => event.kind))
+    }
+    return kinds
+  }
+
+  it('reports gear up and gear down once per gear cycle', () => {
+    const detector = createFlightEventDetector()
+    assert.deepEqual(sweep(detector, (p) => ({ gearPct: 100 * (1 - p) })), ['gear_up'])
+    assert.deepEqual(
+      sweep(detector, (p) => ({ gearPct: 100 * p }), { startMs: 60000 }),
+      ['landing'],
+    )
+  })
+
+  it('reports flap retraction once', () => {
+    const detector = createFlightEventDetector()
+    assert.deepEqual(sweep(detector, (p) => ({ flapsLeftPct: 40 * (1 - p) })), ['flaps_retracted'])
+  })
+
+  it('reports passing Mach 1 upward only', () => {
+    const detector = createFlightEventDetector()
+    assert.deepEqual(sweep(detector, (p) => ({ mach: 0.95 + 0.1 * p })), ['mach_1'])
+    assert.deepEqual(
+      sweep(detector, (p) => ({ mach: 1.05 - 0.1 * p }), { startMs: 60000 }),
+      [],
+    )
+  })
+
+  it('stays silent when gear moves on the ground or starts already retracted', () => {
+    assert.deepEqual(
+      sweep(createFlightEventDetector(), (p) => ({ onGround: 1, gearPct: 100 * (1 - p) })),
+      [],
+    )
+    assert.deepEqual(sweep(createFlightEventDetector(), () => ({ gearPct: 0 })), [])
+  })
+})
