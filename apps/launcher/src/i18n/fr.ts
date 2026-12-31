@@ -65,6 +65,7 @@ export const fr: MessageTree = {
     language: 'Langue',
     languageEn: 'English',
     languageFr: 'Français',
+    languageDe: 'Deutsch',
     resetHint: 'Restaurer les profils, le thème et la langue',
     reset: 'Réinitialiser',
     enableEffect: 'Activer',

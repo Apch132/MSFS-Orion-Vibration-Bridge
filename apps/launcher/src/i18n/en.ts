@@ -1,5 +1,5 @@
 /** Locale codes supported by the launcher. */
-export type LocaleCode = 'en' | 'fr'
+export type LocaleCode = 'en' | 'fr' | 'de'
 
 export type MessageTree = {
   app: {
@@ -66,6 +66,7 @@ export type MessageTree = {
     language: string
     languageEn: string
     languageFr: string
+    languageDe: string
     resetHint: string
     reset: string
     enableEffect: string
@@ -197,6 +198,7 @@ export const en: MessageTree = {
     language: 'Language',
     languageEn: 'English',
     languageFr: 'Français',
+    languageDe: 'Deutsch',
     resetHint: 'Restore both profiles, theme, and language',
     reset: 'Reset defaults',
     enableEffect: 'Enable',
