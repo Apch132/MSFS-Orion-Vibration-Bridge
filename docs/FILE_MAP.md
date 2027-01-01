@@ -8,6 +8,7 @@ One line per notable path for the v1.0.0 preparation work.
 | `lib/bridge/create-bridge.js` | Shared SimConnect + HID orchestrator; per-group optional defs; protocol/watchdog |
 | `lib/bridge/compute.js` | Preference-scaled haptic intensity math (0..255 HID); ground/TD/accel |
 | `lib/bridge/event-cues.js` | Cues per wheel, engine and gear leg: reverse, touchdown, runway bumps, pushback, locks, shutdown, failure, rough air |
+| `lib/bridge/loading-guard.js` | Silence while a flight is loading and the simulator reports made-up values |
 | `lib/bridge/cue-shapes.js` | Curve helpers shared by the time-based cues |
 | `lib/bridge/preferences.js` | Bridge preference validation / profile selection |
 | `lib/bridge/telemetry.js` | UI telemetry snapshot + ≤15 Hz publisher; optional warn tri-state |

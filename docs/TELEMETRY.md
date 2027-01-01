@@ -137,6 +137,7 @@ Afterburner: approximate via `TURB ENG AFTERBURNER PCT ACTIVE` when the aircraft
 | Core floats | monotonic (`options.now`) | **2 s** (`SIM_STALE_MS`) | Motors zeroed; `stale: true` on UI snapshot; haptic forbidden until a new **complete** core frame |
 | Optional groups | monotonic | **3 s** (`OPTIONAL_STALE_MS`) | Group values → `null`, status `stale`; **does not** invalidate a healthy core |
 | Transport connected | — | — | Alone never authorizes vibration |
+| Implausible core (loading flight) | monotonic | until **3 s** after the last implausible value | Motors zeroed, cue timers reset. Implausible: parked with 0 g, ground speed jump over 30 kt, or N2 jump over 15 % while parked |
 
 Group status: `pending` (defined, awaiting first valid frame) → `active` → `disabled` (exception/sync fail) / `stale` (silence).  
 SimConnect exceptions correlate via **packet sendId** returned by node-simconnect 4.2.1 (not `index` / defId coincidence).
