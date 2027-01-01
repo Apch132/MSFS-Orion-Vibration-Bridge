@@ -36,7 +36,7 @@ Choose the interface that best fits your workflow: the Desktop Launcher for conf
 The recommended interface for most users, with:
 
 - live SimConnect telemetry;
-- fighter-inspired HUD;
+- fighter-inspired HUD, or an Airbus-style flight display with the A350 theme;
 - Aircraft and Helicopter vibration profiles, plus optional own sliders per aircraft type that switch automatically;
 - optional AutoStart to start the vibration bridge when the launcher opens;
 - a system-tray button and tray icon for hiding/restoring the launcher while keeping the bridge running;

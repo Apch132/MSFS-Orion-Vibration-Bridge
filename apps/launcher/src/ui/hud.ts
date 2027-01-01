@@ -1,5 +1,6 @@
 import type { SmoothFlight } from '../telemetry/interpolate'
 import type { MessageTree } from '../i18n'
+import type { ThemePreference } from '../preferences/types'
 
 export function hudHtml(ariaLabel: string): string {
   return `
@@ -74,15 +75,82 @@ export function windArrowLengthPx(speedKts: number, maxPx = 28): number {
   return Math.min(maxPx, 8 + (s / 40) * (maxPx - 8))
 }
 
+type HudPalette = {
+  /** Symbols and values. */
+  main: string
+  dim: string
+  background: string
+  tape: string
+  tapeBox: string
+  sky: string
+  ground: string
+  horizon: string
+  ladder: string
+  /** Fixed aircraft symbol, bank pointer and heading mark. */
+  aircraft: string
+  /** Scales and letters that do not change by themselves. */
+  scale: string
+  flightPath: string
+}
+
+const GREEN_HUD: HudPalette = {
+  main: '#3ec478',
+  dim: 'rgba(62, 196, 120, 0.35)',
+  background: 'rgba(6, 14, 10, 0.92)',
+  tape: 'rgba(6, 14, 10, 0.55)',
+  tapeBox: 'rgba(6, 14, 10, 0.92)',
+  sky: 'rgba(10, 22, 16, 0.55)',
+  ground: 'rgba(28, 70, 48, 0.35)',
+  horizon: '#3ec478',
+  ladder: 'rgba(62, 196, 120, 0.35)',
+  aircraft: '#3ec478',
+  scale: '#3ec478',
+  flightPath: '#3ec478',
+}
+
+/** Colours of an Airbus primary flight display. */
+const A350_HUD: HudPalette = {
+  main: '#34e06f',
+  dim: 'rgba(234, 240, 245, 0.55)',
+  background: '#05070a',
+  tape: '#2a333d',
+  tapeBox: '#05070a',
+  sky: '#1c76bd',
+  ground: '#74451f',
+  horizon: '#f4f7fa',
+  ladder: '#f4f7fa',
+  aircraft: '#ffe02e',
+  scale: '#f4f7fa',
+  flightPath: '#34e06f',
+}
+
+function hudPalette(theme: ThemePreference, stale: boolean): HudPalette {
+  const base = theme === 'a350' ? A350_HUD : GREEN_HUD
+  if (!stale) return base
+  const main = theme === 'a350' ? 'rgba(160, 175, 190, 0.5)' : 'rgba(90, 140, 100, 0.45)'
+  const dim = theme === 'a350' ? 'rgba(160, 175, 190, 0.3)' : 'rgba(90, 140, 100, 0.25)'
+  return {
+    ...base,
+    main,
+    dim,
+    horizon: main,
+    ladder: dim,
+    aircraft: main,
+    scale: main,
+    flightPath: main,
+    ...(theme === 'a350' ? { sky: '#16303f', ground: '#33261a' } : {}),
+  }
+}
+
 function drawCompassTape(
   ctx: CanvasRenderingContext2D,
   cx: number,
   top: number,
   width: number,
   heading: number,
-  color: string,
-  dim: string,
+  palette: HudPalette,
 ): void {
+  const { main: color, dim, scale } = palette
   const tapeH = 20
   const half = Math.min(100, width * 0.4)
   ctx.save()
@@ -90,20 +158,21 @@ function drawCompassTape(
   ctx.rect(cx - half, top, half * 2, tapeH)
   ctx.clip()
 
-  ctx.fillStyle = 'rgba(6, 14, 10, 0.55)'
+  ctx.fillStyle = palette.tape
   ctx.fillRect(cx - half, top, half * 2, tapeH)
 
   const pxPerDeg = 2.0
   const hdg = ((heading % 360) + 360) % 360
   ctx.strokeStyle = dim
-  ctx.fillStyle = color
+  ctx.fillStyle = scale
   ctx.font = '9px "IBM Plex Mono", monospace'
   ctx.textAlign = 'center'
   ctx.lineWidth = 1
 
   const cardinals: Record<number, string> = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }
 
-  for (let d = Math.floor(hdg - 50); d <= Math.ceil(hdg + 50); d += 5) {
+  // Start on a multiple of 5, otherwise the long marks and the labels are never hit.
+  for (let d = Math.ceil((hdg - 50) / 5) * 5; d <= Math.ceil(hdg + 50); d += 5) {
     const norm = ((d % 360) + 360) % 360
     const x = cx + (d - hdg) * pxPerDeg
     const major = norm % 10 === 0
@@ -121,8 +190,8 @@ function drawCompassTape(
 
   const boxW = 40
   const boxH = 18
-  ctx.fillStyle = 'rgba(6, 14, 10, 0.92)'
-  ctx.strokeStyle = color
+  ctx.fillStyle = palette.tapeBox
+  ctx.strokeStyle = scale
   ctx.lineWidth = 1.25
   ctx.fillRect(cx - boxW / 2, top - 1, boxW, boxH)
   ctx.strokeRect(cx - boxW / 2, top - 1, boxW, boxH)
@@ -136,7 +205,7 @@ function drawCompassTape(
   ctx.lineTo(cx - 3.5, top + tapeH + 4)
   ctx.lineTo(cx + 3.5, top + tapeH + 4)
   ctx.closePath()
-  ctx.fillStyle = color
+  ctx.fillStyle = palette.aircraft
   ctx.fill()
 }
 
@@ -168,6 +237,7 @@ export function drawHud(
   active: boolean,
   stale: boolean,
   _messages?: MessageTree,
+  theme: ThemePreference = 'cockpit',
 ): void {
   refs.shell.dataset.active = active ? 'true' : 'false'
   refs.shell.dataset.stale = stale ? 'true' : 'false'
@@ -190,10 +260,11 @@ export function drawHud(
 
   const cx = cssW / 2
   const cy = cssH / 2 + 8
-  const phosphor = stale ? 'rgba(90, 140, 100, 0.45)' : '#3ec478'
-  const dim = stale ? 'rgba(90, 140, 100, 0.25)' : 'rgba(62, 196, 120, 0.35)'
+  const palette = hudPalette(theme, stale)
+  const { main: phosphor, dim } = palette
+  const pfd = theme === 'a350'
 
-  ctx.fillStyle = 'rgba(6, 14, 10, 0.92)'
+  ctx.fillStyle = palette.background
   ctx.fillRect(0, 0, cssW, cssH)
 
   if (!active) {
@@ -215,22 +286,24 @@ export function drawHud(
   const attitudeRotDeg = attitudeRotateDegrees(bank)
   const heading = finite(flight.headingDeg)
 
-  drawCompassTape(ctx, cx, 6, cssW, heading, phosphor, dim)
+  drawCompassTape(ctx, cx, 6, cssW, heading, palette)
 
   ctx.save()
   ctx.beginPath()
-  ctx.rect(8, 30, cssW - 16, cssH - 38)
+  // The A350 display keeps black columns for speed and altitude beside the attitude.
+  if (pfd) ctx.roundRect(cx - cssW * 0.285, 34, cssW * 0.57, cssH - 76, 16)
+  else ctx.rect(8, 30, cssW - 16, cssH - 38)
   ctx.clip()
 
   ctx.translate(cx, cy)
   ctx.rotate((attitudeRotDeg * Math.PI) / 180)
 
-  ctx.fillStyle = 'rgba(28, 70, 48, 0.35)'
+  ctx.fillStyle = palette.ground
   ctx.fillRect(-cssW, horizonY, cssW * 2, cssH * 2)
-  ctx.fillStyle = 'rgba(10, 22, 16, 0.55)'
+  ctx.fillStyle = palette.sky
   ctx.fillRect(-cssW, -cssH * 2, cssW * 2, cssH * 2 + horizonY)
 
-  ctx.strokeStyle = phosphor
+  ctx.strokeStyle = palette.horizon
   ctx.lineWidth = 1.25
   ctx.beginPath()
   ctx.moveTo(-cssW, horizonY)
@@ -238,14 +311,14 @@ export function drawHud(
   ctx.stroke()
 
   ctx.font = '9px "IBM Plex Mono", monospace'
-  ctx.fillStyle = phosphor
+  ctx.fillStyle = palette.scale
   ctx.textAlign = 'center'
   for (let p = -40; p <= 40; p += 10) {
     if (p === 0) continue
     const y = horizonY + pitchLadderMarkOffsetY(p, pitchPx)
     if (Math.abs(y) > cssH * 0.36) continue
     const half = p % 20 === 0 ? 26 : 16
-    ctx.strokeStyle = dim
+    ctx.strokeStyle = palette.ladder
     ctx.beginPath()
     ctx.moveTo(-half, y)
     ctx.lineTo(half, y)
@@ -256,7 +329,7 @@ export function drawHud(
   ctx.restore()
 
   // Roll scale + reference triangle (same +rawBank sign as the attitude layer)
-  ctx.strokeStyle = phosphor
+  ctx.strokeStyle = palette.scale
   ctx.lineWidth = 1
   const bankR = Math.min(cssW, cssH) * 0.32
   ctx.beginPath()
@@ -278,13 +351,13 @@ export function drawHud(
   ctx.lineTo(-4, -bankR + 9)
   ctx.lineTo(4, -bankR + 9)
   ctx.closePath()
-  ctx.fillStyle = phosphor
+  ctx.fillStyle = palette.aircraft
   ctx.fill()
   ctx.restore()
 
   // Aircraft reference
-  ctx.strokeStyle = phosphor
-  ctx.lineWidth = 1.5
+  ctx.strokeStyle = palette.aircraft
+  ctx.lineWidth = pfd ? 3 : 1.5
   ctx.beginPath()
   ctx.moveTo(cx - 22, cy)
   ctx.lineTo(cx - 6, cy)
@@ -295,13 +368,14 @@ export function drawHud(
   ctx.stroke()
   ctx.beginPath()
   ctx.arc(cx, cy, 2.2, 0, Math.PI * 2)
+  ctx.lineWidth = 1.5
   ctx.stroke()
 
   const fpm = flightPathOffset(flight)
   if (fpm) {
     const fpx = cx + fpm.x
     const fpy = cy + fpm.y
-    ctx.strokeStyle = phosphor
+    ctx.strokeStyle = palette.flightPath
     ctx.beginPath()
     ctx.arc(fpx, fpy, 5.5, 0, Math.PI * 2)
     ctx.moveTo(fpx - 11, fpy)

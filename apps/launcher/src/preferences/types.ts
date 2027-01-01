@@ -2,7 +2,7 @@
 
 import type { LocaleCode } from '../i18n'
 
-export type ThemePreference = 'cockpit' | 'dark' | 'light' | 'system'
+export type ThemePreference = 'cockpit' | 'a350' | 'dark' | 'light' | 'system'
 export type ActiveProfile = 'aircraft' | 'helicopter'
 export type DeviceId = 'throttle' | 'joystick'
 export type { LocaleCode }

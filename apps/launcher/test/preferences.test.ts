@@ -297,4 +297,10 @@ describe('launcher preferences', () => {
     const { aircraftProfiles: _unused, ...old } = getDefaultPreferences()
     assert.deepEqual(validateAndMigratePreferences(old).aircraftProfiles, [])
   })
+
+  it('keeps the A350 theme', () => {
+    const prefs = getDefaultPreferences()
+    prefs.appearance.theme = 'a350'
+    assert.equal(validateAndMigratePreferences(prefs).appearance.theme, 'a350')
+  })
 })

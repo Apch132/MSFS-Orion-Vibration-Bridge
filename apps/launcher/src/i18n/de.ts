@@ -65,6 +65,7 @@ export const de: MessageTree = {
     aircraftRemoveConfirm: 'Wirklich löschen?',
     theme: 'Design',
     themeCockpit: 'Cockpit',
+    themeA350: 'A350',
     themeDark: 'Dunkel',
     themeLight: 'Hell',
     themeSystem: 'System',

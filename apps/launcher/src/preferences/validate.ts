@@ -86,7 +86,10 @@ function normalizeAircraftProfiles(
 }
 
 function normalizeTheme(value: unknown, fallback: ThemePreference): ThemePreference {
-  if (value === 'cockpit' || value === 'dark' || value === 'light' || value === 'system') {
+  if (
+    value === 'cockpit' || value === 'a350' || value === 'dark'
+    || value === 'light' || value === 'system'
+  ) {
     return value
   }
   return fallback

@@ -196,6 +196,7 @@ export async function mountApp(
                 <label for="theme-select">${messages.config.theme}</label>
                 <select id="theme-select">
                   <option value="cockpit">${messages.config.themeCockpit}</option>
+                  <option value="a350">${messages.config.themeA350}</option>
                   <option value="dark">${messages.config.themeDark}</option>
                   <option value="light">${messages.config.themeLight}</option>
                   <option value="system">${messages.config.themeSystem}</option>
@@ -630,9 +631,9 @@ export async function mountApp(
         prefs.appearance.reverseStickY,
       )
       const active = target.connection.simconnect === 'connected'
-      drawHud(hud, smoothFlight, active, Boolean(target.stale), messages)
+      drawHud(hud, smoothFlight, active, Boolean(target.stale), messages, prefs.appearance.theme)
     } else {
-      drawHud(hud, smoothFlight, false, false, messages)
+      drawHud(hud, smoothFlight, false, false, messages, prefs.appearance.theme)
     }
     raf = requestAnimationFrame(tick)
   }

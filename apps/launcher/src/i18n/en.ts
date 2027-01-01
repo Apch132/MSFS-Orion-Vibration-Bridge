@@ -66,6 +66,7 @@ export type MessageTree = {
     aircraftRemoveConfirm: string
     theme: string
     themeCockpit: string
+    themeA350: string
     themeDark: string
     themeLight: string
     themeSystem: string
@@ -212,6 +213,7 @@ export const en: MessageTree = {
     aircraftRemoveConfirm: 'Really delete?',
     theme: 'Theme',
     themeCockpit: 'Cockpit',
+    themeA350: 'A350',
     themeDark: 'Dark',
     themeLight: 'Light',
     themeSystem: 'System',
