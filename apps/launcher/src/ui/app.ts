@@ -458,6 +458,7 @@ export async function mountApp(
                     step="1"
                     data-role="intensity"
                     value="${effect.intensity}"
+                    style="--level: ${effect.intensity / 100}"
                     ${effect.enabled ? '' : 'disabled'}
                     title="${hidHint(key, effect.intensity)}"
                   />
@@ -501,6 +502,7 @@ export async function mountApp(
         }
         if (slider && document.activeElement !== slider) {
           slider.value = String(effect.intensity)
+          slider.style.setProperty('--level', String(effect.intensity / 100))
           slider.disabled = !effect.enabled
           slider.title = hidHint(key, effect.intensity)
         } else if (slider) {
@@ -836,6 +838,7 @@ export async function mountApp(
       const deviceId = column?.dataset.device as DeviceId | undefined
       if (!key || !deviceId || !DEVICE_IDS.includes(deviceId)) return
       const intensity = Number(target.value)
+      target.style.setProperty('--level', String(intensity / 100))
       const pct = card?.querySelector('.effect-pct')
       if (pct) {
         pct.textContent = `${Math.round(intensity)}%`

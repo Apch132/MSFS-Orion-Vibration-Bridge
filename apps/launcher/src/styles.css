@@ -26,25 +26,6 @@
   color-scheme: dark;
 }
 
-/* Airbus A350 flight deck at night: slate panels, black displays, cyan and green symbols. */
-[data-theme='a350'] {
-  --bg-deep: #080b0f;
-  --bg-panel: #1d2630;
-  --bg-card: #0d1218;
-  --bg-elevated: #26313d;
-  --border: #344352;
-  --border-strong: #4a5d70;
-  --text: #eaf0f5;
-  --text-muted: #9bb0c2;
-  --text-dim: #71859a;
-  --accent: #22c7e8;
-  --accent-dim: rgba(34, 199, 232, 0.14);
-  --accent-glow: rgba(70, 110, 150, 0.2);
-  --danger: #ff4a3d;
-  --warn: #ffa51f;
-  color-scheme: dark;
-}
-
 [data-theme='dark'] {
   --bg-deep: #0e0e10;
   --bg-panel: #16161a;
@@ -1142,6 +1123,11 @@ select {
   background: linear-gradient(90deg, var(--accent-dim), var(--accent));
 }
 
+/* Only the A350 theme shows the round gauge instead of the bar. */
+.engine-dial {
+  display: none;
+}
+
 .engine-na {
   color: var(--text-dim);
   font-family: var(--mono);
@@ -1174,29 +1160,6 @@ select {
 
 .event-kind {
   color: var(--text);
-}
-
-/* On Airbus displays green means active, cyan means adjustable. */
-[data-theme='a350'] .switch input:checked + span {
-  background: rgba(52, 217, 107, 0.2);
-  border-color: #34d96b;
-}
-
-[data-theme='a350'] .switch input:checked + span::after {
-  background: #34d96b;
-}
-
-[data-theme='a350'] .device-status[data-connected='true'],
-[data-theme='a350'] .sim-pill[data-state='online'] {
-  color: #34d96b;
-}
-
-[data-theme='a350'] .sim-pill[data-state='online'] .sim-dot {
-  background: #34d96b;
-}
-
-[data-theme='a350'] .hud-shell canvas {
-  background: #05070a;
 }
 
 .hud-shell {
