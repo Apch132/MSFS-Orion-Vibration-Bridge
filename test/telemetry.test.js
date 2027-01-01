@@ -48,6 +48,13 @@ describe('telemetry normalization', () => {
     assert.ok(Number.isFinite(snap.flight.mach))
   })
 
+  it('carries the vibration of each grip and effect, limited to 0..100', () => {
+    const { haptics } = buildTelemetrySnapshot({}, {
+      haptics: { throttleLeft: 12.34, throttleRight: NaN, joystick: 140, effects: { gear: 20, flaps: 0, bogus: 5 } },
+    })
+    assert.deepEqual(haptics, { throttleLeft: 12.3, throttleRight: 0, joystick: 100, effects: { gear: 20 } })
+  })
+
   it('normalizes heading into 0–359', () => {
     assert.equal(normalizeHeadingDeg(-10), 350)
     assert.equal(normalizeHeadingDeg(720), 0)

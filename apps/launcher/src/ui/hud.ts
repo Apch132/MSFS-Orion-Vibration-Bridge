@@ -385,7 +385,8 @@ export function drawHud(
 
   const canvas = refs.canvas
   const parent = canvas.parentElement
-  const box = Math.max(200, Math.min(320, parent?.clientWidth || 280, parent?.clientHeight || 280))
+  const largest = theme === 'a350' ? 560 : 320
+  const box = Math.max(200, Math.min(largest, parent?.clientWidth || 280, parent?.clientHeight || 280))
   const pfd = theme === 'a350'
   // The A350 display is laid out on a fixed 320 grid and scaled as a whole.
   const cssW = pfd ? 320 : box

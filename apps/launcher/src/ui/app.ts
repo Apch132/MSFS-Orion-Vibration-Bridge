@@ -28,6 +28,7 @@ import {
 import type { TelemetrySnapshot } from '../telemetry/types'
 import { iconActivity, iconGauge, iconRadio, iconSliders } from './icons'
 import { bindHud, drawHud, hudHtml } from './hud'
+import { effectTableHtml, monitorShellHtml, renderMonitor, type MonitorPage } from './monitor'
 import {
   appendFlightEvent,
   bindTelemetryPanel,
@@ -116,7 +117,21 @@ export async function mountApp(
   let confirmRemove = false
   let messages = getMessages(prefs.appearance.locale)
 
+  /** The A350 theme has its own window layout with pages. */
+  let monitor = prefs.appearance.theme === 'a350'
+  let page: MonitorPage = 'vibration'
+
   function buildShell(): void {
+    if (monitor) {
+      root.innerHTML = monitorShellHtml({
+        messages,
+        page,
+        bridgeAvailable: Boolean(bridge?.isAvailable()),
+        autoStart: prefs.autoStart,
+        isTauri,
+      })
+      return
+    }
     root.innerHTML = `
       <header class="titlebar" data-tauri-drag-region>
         <div class="titlebar-brand" data-tauri-drag-region>
@@ -319,6 +334,7 @@ export async function mountApp(
   }
 
   function applyConfigWidth(widthPx: number): void {
+    if (monitor) return
     const w = clampConfigWidth(widthPx)
     panelConfig.style.flex = `0 0 ${w}px`
     panelConfig.style.maxWidth = `${w}px`
@@ -326,6 +342,7 @@ export async function mountApp(
   }
 
   function syncPanelCollapse(): void {
+    if (monitor) return
     layout = root.querySelector('#layout') as HTMLElement
     panelsEmpty = root.querySelector('#panels-empty') as HTMLElement
     panelConfig = root.querySelector('#panel-config') as HTMLElement
@@ -419,6 +436,19 @@ export async function mountApp(
   }
 
   function renderEffects(current: LauncherPreferences): void {
+    if (monitor) {
+      effectList.innerHTML = effectTableHtml({
+        messages,
+        profile: shownProfile(current),
+        device: (id) => ({
+          connected: bridgeState?.devices.find((item) => item.id === id)?.connected ?? false,
+          testing: testingDeviceIds.has(id),
+          canTest: Boolean(bridge?.isAvailable()),
+        }),
+        hint: hidHint,
+      })
+      return
+    }
     effectList.innerHTML = DEVICE_IDS.map((deviceId) => {
       const profile = shownProfile(current)[deviceId]
       const device = bridgeState?.devices.find((item) => item.id === deviceId)
@@ -490,7 +520,9 @@ export async function mountApp(
           : messages.config.testDevice
       }
       for (const key of EFFECT_KEYS) {
-        const card = column?.querySelector<HTMLElement>(`[data-effect="${key}"]`)
+        const card = effectList.querySelector<HTMLElement>(
+          `[data-device="${deviceId}"] [data-effect="${key}"]`,
+        )
         if (!card) continue
         const effect = profile[key]
         const pct = card.querySelector('.effect-pct')
@@ -593,6 +625,7 @@ export async function mountApp(
     engineCount = snap.aircraft.engineCount
     targetTelemetry = snap
     renderTelemetryCards(tele, snap, messages)
+    if (monitor) renderMonitor(root, snap, messages)
     syncSimPillFromTelemetry(snap, bridge?.getState() ?? {
       status: 'stopped',
       running: false,
@@ -680,6 +713,17 @@ export async function mountApp(
     collapseBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.panel-rail-btn'))
     tele = bindTelemetryPanel(root)
     hud = bindHud(root)
+
+    root.querySelectorAll<HTMLButtonElement>('.page-key').forEach((key) => {
+      key.addEventListener('click', () => {
+        page = key.dataset.page as MonitorPage
+        layout.dataset.page = page
+        root.querySelectorAll('.page-key').forEach((other) => {
+          other.setAttribute('aria-selected', String(other === key))
+        })
+      })
+    })
+    if (monitor) renderMonitor(root, targetTelemetry, messages)
 
     for (const btn of collapseBtns) {
       btn.addEventListener('click', () => {
@@ -952,12 +996,15 @@ export async function mountApp(
     })
   }
 
-  function applyLocale(locale: LocaleCode): void {
+  /** Build the window again after a change of language or layout. */
+  function rebuildShell(locale: LocaleCode): void {
     messages = getMessages(locale)
     document.documentElement.lang = locale
     const prevCollapsed = { ...collapsed }
     const prevTele = targetTelemetry
     cancelAnimationFrame(raf)
+    monitor = prefs.appearance.theme === 'a350'
+    applyTheme(prefs.appearance.theme)
     buildShell()
     wireDom()
     collapsed = prevCollapsed
@@ -994,8 +1041,10 @@ export async function mountApp(
   controller.subscribe((next) => {
     const localeChanged = next.appearance.locale !== prefs.appearance.locale
     prefs = next
-    if (localeChanged) {
-      applyLocale(next.appearance.locale)
+    const layoutChanged = monitor !== (next.appearance.theme === 'a350')
+    if (layoutChanged) page = 'vibration'
+    if (localeChanged || layoutChanged) {
+      rebuildShell(next.appearance.locale)
     } else {
       syncChrome(next, !sliderPointerDown)
     }

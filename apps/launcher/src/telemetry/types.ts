@@ -70,6 +70,13 @@ export type TelemetrySnapshot = {
     brakesRight: number
   }
   engines: TelemetryEngine[]
+  /** Current strength per grip and per effect, 0..100. */
+  haptics: {
+    throttleLeft: number
+    throttleRight: number
+    joystick: number
+    effects: Record<string, number>
+  }
 }
 
 export type FlightEventKind =
@@ -148,6 +155,7 @@ export function createEmptyTelemetry(): TelemetrySnapshot {
       brakesRight: 0,
     },
     engines: [],
+    haptics: { throttleLeft: 0, throttleRight: 0, joystick: 0, effects: {} },
   }
 }
 
@@ -258,6 +266,20 @@ export function asTelemetrySnapshot(value: unknown): TelemetrySnapshot | null {
           }
         })
       : [],
+    haptics: normalizeHaptics(raw.haptics),
+  }
+}
+
+function normalizeHaptics(value: unknown): TelemetrySnapshot['haptics'] {
+  const raw = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
+  const effects = (raw.effects && typeof raw.effects === 'object' ? raw.effects : {}) as Record<string, unknown>
+  return {
+    throttleLeft: finite(raw.throttleLeft, 0),
+    throttleRight: finite(raw.throttleRight, 0),
+    joystick: finite(raw.joystick, 0),
+    effects: Object.fromEntries(
+      Object.entries(effects).map(([key, level]) => [key, finite(level, 0)]),
+    ),
   }
 }
 

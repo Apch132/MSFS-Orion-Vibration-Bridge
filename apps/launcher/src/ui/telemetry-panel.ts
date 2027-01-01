@@ -183,7 +183,7 @@ function enginePrimary(eng: TelemetryEngine, messages: MessageTree): string {
 }
 
 /** Round gauge from 0 % (left) over the top to 100 % (lower right), like an N1 dial. */
-function engineDial(level: number): string {
+export function engineDial(level: number): string {
   const point = (percent: number, radius: number): string => {
     const a = Math.PI + (percent / 100) * Math.PI * 1.17
     return `${(50 + Math.cos(a) * radius).toFixed(1)} ${(44 + Math.sin(a) * radius).toFixed(1)}`

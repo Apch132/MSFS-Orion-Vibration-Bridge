@@ -10,7 +10,7 @@ const {
   validateBridgePreferences,
 } = require('../lib/bridge/preferences')
 const { intensityToHidByte, HID_MAX } = require('../lib/vibration-core')
-const { computeMotorIntensities, transonicFactor } = require('../lib/bridge/compute')
+const { computeEffectLevels, computeMotorIntensities, transonicFactor } = require('../lib/bridge/compute')
 const { createTouchdownTracker } = require('../lib/vibration-core')
 const { DEVICE_CONFIG } = require('../lib/bridge/create-bridge')
 
@@ -488,6 +488,30 @@ describe('separately adjustable background rumble', () => {
     assert.ok(Math.abs(stick({ ...a350, title: 'A350-900 Finnair' }, 'helicopter') - 76.5) < 0.01)
     assert.ok(Math.abs(stick({ atcModel: 'B738', title: 'Boeing' }) - 153) < 0.01)
     assert.ok(Math.abs(stick({}) - 153) < 0.01)
+  })
+
+  it('reports the strength of every effect on its own for the display', () => {
+    const meta = { lastEngineType: -1, lastEnginesRunning: -1 }
+    const prefs = getDefaultBridgePreferences()
+    const out = computeMotorIntensities({
+      state: {
+        numberOfEngines: 1, gForce: 1, onGround: 0, engineType: 5, engCombustion1: 1, airspeedKnots: 300, stallWarning: 1,
+      },
+      preferences: prefs,
+      touchdown: createTouchdownTracker(),
+      nowMs: 1000,
+      meta,
+      deviceConfig: DEVICE_CONFIG,
+    })
+    const levels = computeEffectLevels(meta.lastPhysics, prefs, '', DEVICE_CONFIG)
+    assert.ok(Math.abs(levels.highSpeed - 60) < 0.01)
+    assert.ok(Math.abs(levels.stall - 70) < 0.01)
+    assert.equal(levels.gear, undefined)
+    assert.equal(out['F16 JGRIP'], 255)
+
+    prefs.profiles.aircraft.throttle.stall.enabled = false
+    prefs.profiles.aircraft.joystick.stall.enabled = false
+    assert.equal(computeEffectLevels(meta.lastPhysics, prefs, '', DEVICE_CONFIG).stall, undefined)
   })
 
   it('names the aircraft type without text-key wrapping and falls back to the title', () => {

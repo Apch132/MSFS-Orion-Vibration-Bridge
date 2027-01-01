@@ -142,6 +142,24 @@ export type MessageTree = {
     landing: string
     touchdown: string
   }
+  /** Pages of the A350 display. */
+  monitor: {
+    vibration: string
+    effects: string
+    flight: string
+    setup: string
+    throttleLeft: string
+    throttleRight: string
+    joystick: string
+    active: string
+    none: string
+    groupEngines: string
+    groupGround: string
+    groupAir: string
+    flaps: string
+    speedBrake: string
+    throttles: string
+  }
   hud: {
     aria: string
     windFrom: string
@@ -289,6 +307,23 @@ export const en: MessageTree = {
     mach_1: 'Mach 1',
     landing: 'Landing',
     touchdown: 'Touchdown',
+  },
+  monitor: {
+    vibration: 'Vibration',
+    effects: 'Effects',
+    flight: 'Flight',
+    setup: 'Setup',
+    throttleLeft: 'Throttle L',
+    throttleRight: 'Throttle R',
+    joystick: 'Joystick',
+    active: 'Active effects',
+    none: 'No vibration',
+    groupEngines: 'Engines',
+    groupGround: 'Ground',
+    groupAir: 'Flight',
+    flaps: 'Flaps',
+    speedBrake: 'Spd brk',
+    throttles: 'Throttles',
   },
   hud: {
     aria: 'Flight HUD',
