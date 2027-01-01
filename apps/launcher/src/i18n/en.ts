@@ -58,6 +58,12 @@ export type MessageTree = {
     helpScale: string
     profileAircraft: string
     profileHelicopter: string
+    aircraftNone: string
+    aircraftGeneral: string
+    aircraftOwn: string
+    aircraftCreate: string
+    aircraftRemove: string
+    aircraftRemoveConfirm: string
     theme: string
     themeCockpit: string
     themeDark: string
@@ -198,6 +204,12 @@ export const en: MessageTree = {
     helpScale: 'HID scale: 0% = 0 · 50% ≈ 128 · 100% = 255',
     profileAircraft: 'Aircraft',
     profileHelicopter: 'Helicopter',
+    aircraftNone: 'Load an aircraft to give it its own sliders.',
+    aircraftGeneral: '{name} uses the general sliders.',
+    aircraftOwn: '{name} uses its own sliders.',
+    aircraftCreate: 'Create own sliders',
+    aircraftRemove: 'Delete own sliders',
+    aircraftRemoveConfirm: 'Really delete?',
     theme: 'Theme',
     themeCockpit: 'Cockpit',
     themeDark: 'Dark',
@@ -207,7 +219,7 @@ export const en: MessageTree = {
     languageEn: 'English',
     languageFr: 'Français',
     languageDe: 'Deutsch',
-    resetHint: 'Restore both profiles, theme, and language',
+    resetHint: 'Restore all sliders (including those of single aircraft), theme, and language',
     reset: 'Reset defaults',
     enableEffect: 'Enable',
     masterHint: 'Final HID multiplier',

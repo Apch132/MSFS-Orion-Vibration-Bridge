@@ -201,6 +201,12 @@ export async function createTauriPreferencesStorage(): Promise<PreferencesStorag
   }
 }
 
+export {
+  addAircraftProfile,
+  changeEffect,
+  findAircraftProfile,
+  removeAircraftProfile,
+} from './aircraft'
 export type { PreferencesStorage } from './storage'
 export { MemoryPreferencesStorage } from './storage'
 export {

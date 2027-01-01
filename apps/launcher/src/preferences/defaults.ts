@@ -74,6 +74,7 @@ export function getDefaultPreferences(): LauncherPreferences {
       aircraft: forEachDevice(defaultAircraftProfile()),
       helicopter: forEachDevice(defaultHelicopterProfile()),
     },
+    aircraftProfiles: [],
     appearance: {
       theme: 'cockpit',
       locale: detectSystemLocale(),

@@ -6,6 +6,7 @@ const {
   scaleEffect,
   applyMaster,
   getDefaultBridgePreferences,
+  aircraftModelName,
   validateBridgePreferences,
 } = require('../lib/bridge/preferences')
 const { intensityToHidByte, HID_MAX } = require('../lib/vibration-core')
@@ -438,8 +439,7 @@ describe('HID intensity semantics', () => {
 })
 
 describe('separately adjustable background rumble', () => {
-  function run(state, mutate = () => {}) {
-    const prefs = getDefaultBridgePreferences()
+  function run(state, mutate = () => {}, prefs = getDefaultBridgePreferences()) {
     for (const device of ['throttle', 'joystick']) mutate(prefs.profiles.aircraft[device])
     return computeMotorIntensities({
       state: { numberOfEngines: 1, engineType: 1, gForce: 1, onGround: 0, ...state },
@@ -471,6 +471,40 @@ describe('separately adjustable background rumble', () => {
     const { throttle } = validateBridgePreferences(saved).profiles.aircraft
     assert.deepEqual(throttle.apu, { enabled: false, intensity: 12 })
     assert.deepEqual(throttle.highSpeed, { enabled: true, intensity: 100 })
+  })
+
+  it('uses the own sliders of the loaded aircraft and the general ones for all others', () => {
+    const cruise = { engineType: 5, engCombustion1: 1, airspeedKnots: 300 }
+    const stick = (names, general = 'aircraft') => {
+      const prefs = getDefaultBridgePreferences()
+      const { throttle, joystick } = structuredClone(prefs.profiles.aircraft)
+      joystick.highSpeed.intensity = 50
+      prefs.aircraftProfiles = [{ model: 'A359', throttle, joystick }]
+      prefs.activeProfile = general
+      return run({ ...cruise, ...names }, undefined, prefs)['F16 JGRIP']
+    }
+    const a350 = { atcModel: 'ATCCOM.AC_MODEL A359.0.text', title: 'A350-900 Lufthansa' }
+    assert.ok(Math.abs(stick(a350) - 76.5) < 0.01)
+    assert.ok(Math.abs(stick({ ...a350, title: 'A350-900 Finnair' }, 'helicopter') - 76.5) < 0.01)
+    assert.ok(Math.abs(stick({ atcModel: 'B738', title: 'Boeing' }) - 153) < 0.01)
+    assert.ok(Math.abs(stick({}) - 153) < 0.01)
+  })
+
+  it('names the aircraft type without text-key wrapping and falls back to the title', () => {
+    assert.equal(aircraftModelName({ atcModel: 'ATCCOM.AC_MODEL A359.0.text' }), 'A359')
+    assert.equal(aircraftModelName({ atcModel: 'TT:ATCCOM.AC_MODEL_B38M.0.text' }), 'B38M')
+    assert.equal(aircraftModelName({ atcModel: 'A20N', title: 'x' }), 'A20N')
+    assert.equal(aircraftModelName({ atcModel: '', title: 'My Plane\0' }), 'My Plane')
+    assert.equal(aircraftModelName({}), '')
+  })
+
+  it('drops broken and duplicate aircraft entries and keeps old settings valid', () => {
+    const set = getDefaultBridgePreferences().profiles.aircraft
+    const { aircraftProfiles } = validateBridgePreferences({
+      aircraftProfiles: [null, { model: ' ' }, { model: 'A359', ...set }, { model: 'a359' }, { model: 'B738' }],
+    })
+    assert.deepEqual(aircraftProfiles, [{ model: 'A359', ...set }, { model: 'B738', ...set }])
+    assert.deepEqual(validateBridgePreferences({ schemaVersion: 2 }).aircraftProfiles, [])
   })
 
   it('has no transonic buffet at airliner cruise and fades it in above Mach 0.90', () => {

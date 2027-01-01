@@ -45,6 +45,9 @@ export type VibrationProfile = {
   reverseThrust: EffectSettings
 }
 
+/** Own sliders of one aircraft type, used whenever that aircraft is loaded. */
+export type AircraftProfile = Record<DeviceId, VibrationProfile> & { model: string }
+
 export type LauncherPreferences = {
   schemaVersion: 2
   autoStart: boolean
@@ -53,6 +56,7 @@ export type LauncherPreferences = {
     aircraft: Record<DeviceId, VibrationProfile>
     helicopter: Record<DeviceId, VibrationProfile>
   }
+  aircraftProfiles: AircraftProfile[]
   appearance: {
     theme: ThemePreference
     /** UI language. Detected from OS on first launch, then persisted. */

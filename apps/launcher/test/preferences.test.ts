@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  addAircraftProfile,
+  changeEffect,
+  findAircraftProfile,
+  removeAircraftProfile,
   PreferencesController,
   MemoryPreferencesStorage,
   getDefaultPreferences,
@@ -270,5 +274,27 @@ describe('launcher preferences', () => {
 
     const missing = validateAndMigratePreferences({ schemaVersion: 1 })
     assert.equal(missing.appearance.configPanelWidthPx, 520)
+  })
+
+  it('gives one aircraft its own sliders without touching the general ones', () => {
+    const start = changeEffect(getDefaultPreferences(), null, 'joystick', 'engine', { intensity: 33 })
+    let prefs = addAircraftProfile(start, 'A359')
+    assert.equal(findAircraftProfile(prefs, 'a359')?.joystick.engine.intensity, 33)
+    assert.equal(addAircraftProfile(prefs, 'A359'), prefs)
+
+    prefs = changeEffect(prefs, 'A359', 'joystick', 'engine', { intensity: 70 })
+    assert.equal(findAircraftProfile(prefs, 'A359')?.joystick.engine.intensity, 70)
+    assert.equal(findAircraftProfile(prefs, 'A359')?.throttle.engine.intensity, start.profiles.aircraft.throttle.engine.intensity)
+    assert.equal(prefs.profiles.aircraft.joystick.engine.intensity, 33)
+    assert.equal(findAircraftProfile(prefs, 'B738'), undefined)
+    assert.equal(findAircraftProfile(prefs, ''), undefined)
+
+    assert.deepEqual(validateAndMigratePreferences(structuredClone(prefs)), prefs)
+    assert.deepEqual(removeAircraftProfile(prefs, 'A359').aircraftProfiles, [])
+  })
+
+  it('starts without own aircraft sliders for settings saved before they existed', () => {
+    const { aircraftProfiles: _unused, ...old } = getDefaultPreferences()
+    assert.deepEqual(validateAndMigratePreferences(old).aircraftProfiles, [])
   })
 })

@@ -1,7 +1,9 @@
 import { normalizeLocale } from '../i18n'
 import { getDefaultPreferences } from './defaults'
+import { sameModel } from './aircraft'
 import {
   CURRENT_SCHEMA_VERSION,
+  type AircraftProfile,
   type DeviceId,
   EFFECT_KEYS,
   type ActiveProfile,
@@ -63,6 +65,26 @@ function normalizeDeviceProfiles(
   }
 }
 
+/** Same limits as the bridge (lib/bridge/preferences.js). */
+const MAX_MODEL_LENGTH = 128
+const MAX_AIRCRAFT_PROFILES = 200
+
+/** Broken and duplicate entries are dropped. */
+function normalizeAircraftProfiles(
+  raw: unknown,
+  fallback: Record<DeviceId, VibrationProfile>,
+): AircraftProfile[] {
+  const out: AircraftProfile[] = []
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    if (out.length >= MAX_AIRCRAFT_PROFILES) break
+    if (!isPlainObject(entry) || typeof entry.model !== 'string') continue
+    const model = entry.model.trim().slice(0, MAX_MODEL_LENGTH)
+    if (!model || out.some((known) => sameModel(known.model, model))) continue
+    out.push({ model, ...normalizeDeviceProfiles(entry, fallback) })
+  }
+  return out
+}
+
 function normalizeTheme(value: unknown, fallback: ThemePreference): ThemePreference {
   if (value === 'cockpit' || value === 'dark' || value === 'light' || value === 'system') {
     return value
@@ -119,6 +141,7 @@ export function validateAndMigratePreferences(raw: unknown): LauncherPreferences
       aircraft: normalizeDeviceProfiles(profilesRaw.aircraft, defaults.profiles.aircraft),
       helicopter: normalizeDeviceProfiles(profilesRaw.helicopter, defaults.profiles.helicopter),
     },
+    aircraftProfiles: normalizeAircraftProfiles(obj.aircraftProfiles, defaults.profiles.aircraft),
     appearance: {
       theme: normalizeTheme(appearanceRaw.theme, defaults.appearance.theme),
       // First launch (no locale key): keep OS-detected default. Else persist / normalize.

@@ -25,6 +25,8 @@ export type TelemetrySnapshot = {
   }
   aircraft: {
     title: string
+    /** Aircraft type, the same for all liveries. Key for own slider sets. */
+    model: string
     type: string
     category: string
     isHelicopter: boolean
@@ -103,6 +105,7 @@ export function createEmptyTelemetry(): TelemetrySnapshot {
     },
     aircraft: {
       title: '',
+      model: '',
       type: '',
       category: '',
       isHelicopter: false,
@@ -196,6 +199,7 @@ export function asTelemetrySnapshot(value: unknown): TelemetrySnapshot | null {
     },
     aircraft: {
       title: typeof aircraft.title === 'string' ? aircraft.title : '',
+      model: typeof aircraft.model === 'string' ? aircraft.model : '',
       type: typeof aircraft.type === 'string' ? aircraft.type : '',
       category: typeof aircraft.category === 'string' ? aircraft.category : '',
       isHelicopter: Boolean(aircraft.isHelicopter),
