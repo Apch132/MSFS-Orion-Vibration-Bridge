@@ -123,6 +123,7 @@ Independent definition/request packs. Values stay `null` until a valid sample ar
 | reverse_nozzle (21) | TURB ENG REVERSE NOZZLE PERCENT :1–4 | constant reverse rumble if the engaged flag is set |
 | pushback (22) | PUSHBACK ATTACHED | no pushback cue |
 | engine_failure (23) | ENG FAILED / ENG ON FIRE :1–4 | no engine failure cue |
+| fire_ini (25) | L:INI_FIRE_ENG_1_FIRE / _2_FIRE, L:INI_FIRE_APU_FIRE, L:INI_FIRE_MLG_BAY (iniBuilds A350) | ENG ON FIRE only; no APU or wheel well fire cue |
 
 Contact indices `:0–2` for `CONTACT POINT_*` are **anonymous probes** (not assumed nose/left/right). `GEAR IS ON GROUND:0/1/2` uses documented center/left/right gear indices. Soft ground is told apart by side only while the contact points match these gear flags.
 

@@ -337,6 +337,48 @@ describe('engine shutdown and failure', () => {
   })
 })
 
+describe('fires on the iniBuilds A350', () => {
+  // As recorded: ENG ON FIRE stays 0, the fire button stops the engine, then the fire goes out.
+  const parked = { engOnFire1: 0, engOnFire2: 0, engOnFireIni1: 0, engOnFireIni2: 0 }
+
+  it('shakes the grip of the burning engine like ENG ON FIRE does', () => {
+    const own = createRig(parked)
+    const standard = createRig(parked)
+    own(500)
+    standard(500)
+    assert.deepEqual(own(45000, { engOnFireIni2: 1 }), standard(45000, { engOnFire2: 1 }))
+  })
+
+  it('fades once the fire button has stopped the engine, and stays silent afterwards', () => {
+    const run = createRig(parked)
+    const before = peak(run(500), RIGHT)
+    assert.ok(peak(run(31000, { engOnFireIni2: 1 }), RIGHT) > before + 90)
+    run(8000, { engCombustion2: 0, engN1_2: 2, engN2_2: 2 })
+    assert.ok(peak(run(30000), RIGHT) < before + 1)
+    assert.ok(peak(run(2000, { engOnFireIni2: 0 }), RIGHT) < before + 1)
+  })
+
+  it('is one thud on all grips in the wheel well, and a light one in the APU', () => {
+    for (const [sensor, from, to] of [['gearBayOnFireIni', 90, 130], ['apuOnFireIni', 25, 45]]) {
+      const run = createRig({ [sensor]: 0 })
+      const before = run(1000)
+      const thud = run(1000, { [sensor]: 1 })
+      const after = run(10000)
+      for (const motor of [STICK, LEFT, RIGHT]) {
+        const level = peak(thud, motor) - peak(before, motor)
+        assert.ok(level > from && level < to, `${sensor} ${motor} ${level}`)
+        assert.ok(peak(after, motor) <= peak(before, motor) + 1, `${sensor} ${motor} stays`)
+      }
+    }
+  })
+
+  it('stays silent if the fire was already burning when first seen', () => {
+    const calm = createRig()(2000)
+    const burning = createRig({ gearBayOnFireIni: 1, apuOnFireIni: 1 })(2000)
+    for (const motor of [STICK, LEFT, RIGHT]) assert.ok(peak(burning, motor) <= peak(calm, motor))
+  })
+})
+
 describe('rough air', () => {
   it('is felt in level flight only', () => {
     const flight = { onGround: 0, groundSpeedKnots: 150, airspeedKnots: 150 }
