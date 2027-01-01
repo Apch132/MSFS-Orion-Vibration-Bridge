@@ -100,6 +100,7 @@ Required pack. A failure here blocks SimConnect telemetry.
 | TITLE | STRING256 | title |
 | CATEGORY | STRING256 | category |
 | ATC TYPE | STRING32 | atcType |
+| ATC MODEL | STRING256 | atcModel |
 
 ### Optional groups (def/req 10–19)
 

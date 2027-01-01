@@ -58,8 +58,15 @@ export type MessageTree = {
     helpScale: string
     profileAircraft: string
     profileHelicopter: string
+    aircraftNone: string
+    aircraftGeneral: string
+    aircraftOwn: string
+    aircraftCreate: string
+    aircraftRemove: string
+    aircraftRemoveConfirm: string
     theme: string
     themeCockpit: string
+    themeA350: string
     themeDark: string
     themeLight: string
     themeSystem: string
@@ -136,6 +143,24 @@ export type MessageTree = {
     landing: string
     touchdown: string
   }
+  /** Pages of the A350 display. */
+  monitor: {
+    vibration: string
+    effects: string
+    flight: string
+    setup: string
+    throttleLeft: string
+    throttleRight: string
+    joystick: string
+    active: string
+    none: string
+    groupEngines: string
+    groupGround: string
+    groupAir: string
+    flaps: string
+    speedBrake: string
+    throttles: string
+  }
   hud: {
     aria: string
     windFrom: string
@@ -199,8 +224,15 @@ export const en: MessageTree = {
     helpScale: 'HID scale: 0% = 0 · 50% ≈ 128 · 100% = 255',
     profileAircraft: 'Aircraft',
     profileHelicopter: 'Helicopter',
+    aircraftNone: 'Load an aircraft to give it its own sliders.',
+    aircraftGeneral: '{name} uses the general sliders.',
+    aircraftOwn: '{name} uses its own sliders.',
+    aircraftCreate: 'Create own sliders',
+    aircraftRemove: 'Delete own sliders',
+    aircraftRemoveConfirm: 'Really delete?',
     theme: 'Theme',
     themeCockpit: 'Cockpit',
+    themeA350: 'A350',
     themeDark: 'Dark',
     themeLight: 'Light',
     themeSystem: 'System',
@@ -208,7 +240,7 @@ export const en: MessageTree = {
     languageEn: 'English',
     languageFr: 'Français',
     languageDe: 'Deutsch',
-    resetHint: 'Restore both profiles, theme, and language',
+    resetHint: 'Restore all sliders (including those of single aircraft), theme, and language',
     reset: 'Reset defaults',
     enableEffect: 'Enable',
     masterHint: 'Final HID multiplier',
@@ -277,6 +309,23 @@ export const en: MessageTree = {
     mach_1: 'Mach 1',
     landing: 'Landing',
     touchdown: 'Touchdown',
+  },
+  monitor: {
+    vibration: 'Vibration',
+    effects: 'Effects',
+    flight: 'Flight',
+    setup: 'Setup',
+    throttleLeft: 'Throttle L',
+    throttleRight: 'Throttle R',
+    joystick: 'Joystick',
+    active: 'Active effects',
+    none: 'No vibration',
+    groupEngines: 'Engines',
+    groupGround: 'Ground',
+    groupAir: 'Flight',
+    flaps: 'Flaps',
+    speedBrake: 'Spd brk',
+    throttles: 'Throttles',
   },
   hud: {
     aria: 'Flight HUD',

@@ -1,5 +1,11 @@
 import type { LauncherBridgeClient, BridgeRuntimeState } from '../bridge-client'
-import { PreferencesController } from '../preferences'
+import {
+  PreferencesController,
+  addAircraftProfile,
+  changeEffect,
+  findAircraftProfile,
+  removeAircraftProfile,
+} from '../preferences'
 import {
   EFFECT_KEYS,
   type ActiveProfile,
@@ -22,6 +28,7 @@ import {
 import type { TelemetrySnapshot } from '../telemetry/types'
 import { iconActivity, iconGauge, iconRadio, iconSliders } from './icons'
 import { bindHud, drawHud, hudHtml } from './hud'
+import { effectTableHtml, monitorShellHtml, renderMonitor, type MonitorPage } from './monitor'
 import {
   appendFlightEvent,
   bindTelemetryPanel,
@@ -103,9 +110,28 @@ export async function mountApp(
   const testingDeviceIds = new Set<DeviceId>()
   let bridgeState: BridgeRuntimeState | null = bridge?.getState() ?? null
   let engineCount = 0
+  /** Aircraft type loaded in the simulator; '' while none is known. */
+  let loadedModel = bridge?.getTelemetry()?.aircraft.model ?? ''
+  /** Show the loaded aircraft's own sliders (if it has any) instead of the general ones. */
+  let showOwn = true
+  let confirmRemove = false
   let messages = getMessages(prefs.appearance.locale)
 
+  /** The A350 theme has its own window layout with pages. */
+  let monitor = prefs.appearance.theme === 'a350'
+  let page: MonitorPage = 'vibration'
+
   function buildShell(): void {
+    if (monitor) {
+      root.innerHTML = monitorShellHtml({
+        messages,
+        page,
+        bridgeAvailable: Boolean(bridge?.isAvailable()),
+        autoStart: prefs.autoStart,
+        isTauri,
+      })
+      return
+    }
     root.innerHTML = `
       <header class="titlebar" data-tauri-drag-region>
         <div class="titlebar-brand" data-tauri-drag-region>
@@ -174,12 +200,18 @@ export async function mountApp(
               <div class="tabs" role="tablist" aria-label="Vibration profile">
                 <button type="button" class="tab" role="tab" data-profile="aircraft" aria-selected="true">${messages.config.profileAircraft}</button>
                 <button type="button" class="tab" role="tab" data-profile="helicopter" aria-selected="false">${messages.config.profileHelicopter}</button>
+                <button type="button" class="tab" role="tab" id="tab-aircraft" aria-selected="false" hidden></button>
+              </div>
+              <div class="aircraft-row">
+                <span class="brand-sub" id="aircraft-status"></span>
+                <button type="button" class="btn" id="btn-aircraft" hidden></button>
               </div>
               <div class="effect-list" id="effect-list"></div>
               <div class="field-row">
                 <label for="theme-select">${messages.config.theme}</label>
                 <select id="theme-select">
                   <option value="cockpit">${messages.config.themeCockpit}</option>
+                  <option value="a350">${messages.config.themeA350}</option>
                   <option value="dark">${messages.config.themeDark}</option>
                   <option value="light">${messages.config.themeLight}</option>
                   <option value="system">${messages.config.themeSystem}</option>
@@ -260,7 +292,10 @@ export async function mountApp(
   let btnTray = root.querySelector('#btn-win-tray') as HTMLButtonElement
   let btnMax = root.querySelector('#btn-win-max') as HTMLButtonElement
   let btnClose = root.querySelector('#btn-win-close') as HTMLButtonElement
-  let tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.tab'))
+  let tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.tab[data-profile]'))
+  let ownTab = root.querySelector('#tab-aircraft') as HTMLButtonElement
+  let aircraftStatus = root.querySelector('#aircraft-status') as HTMLElement
+  let aircraftBtn = root.querySelector('#btn-aircraft') as HTMLButtonElement
   let collapseBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.panel-rail-btn'))
   let tele = bindTelemetryPanel(root)
   let hud = bindHud(root)
@@ -299,6 +334,7 @@ export async function mountApp(
   }
 
   function applyConfigWidth(widthPx: number): void {
+    if (monitor) return
     const w = clampConfigWidth(widthPx)
     panelConfig.style.flex = `0 0 ${w}px`
     panelConfig.style.maxWidth = `${w}px`
@@ -306,6 +342,7 @@ export async function mountApp(
   }
 
   function syncPanelCollapse(): void {
+    if (monitor) return
     layout = root.querySelector('#layout') as HTMLElement
     panelsEmpty = root.querySelector('#panels-empty') as HTMLElement
     panelConfig = root.querySelector('#panel-config') as HTMLElement
@@ -366,9 +403,54 @@ export async function mountApp(
       : formatMessage(messages.config.ceilingHint, { n: Math.round((intensity / 100) * 255) })
   }
 
+  /** Model whose own sliders are on screen, or null for the general profile. */
+  function shownOwnModel(current: LauncherPreferences): string | null {
+    return showOwn ? findAircraftProfile(current, loadedModel)?.model ?? null : null
+  }
+
+  function shownProfile(current: LauncherPreferences) {
+    return (showOwn && findAircraftProfile(current, loadedModel))
+      || current.profiles[current.activeProfile]
+  }
+
+  function syncAircraftRow(current: LauncherPreferences): void {
+    const own = findAircraftProfile(current, loadedModel)
+    ownTab.hidden = !own
+    ownTab.textContent = own?.model ?? ''
+    ownTab.title = own?.model ?? ''
+    ownTab.parentElement?.classList.toggle('has-aircraft', Boolean(own))
+    const text = !loadedModel
+      ? messages.config.aircraftNone
+      : own ? messages.config.aircraftOwn : messages.config.aircraftGeneral
+    aircraftStatus.textContent = formatMessage(text, { name: loadedModel })
+    aircraftBtn.hidden = !loadedModel
+    aircraftBtn.textContent = !own
+      ? messages.config.aircraftCreate
+      : confirmRemove ? messages.config.aircraftRemoveConfirm : messages.config.aircraftRemove
+    const shownOwn = shownOwnModel(current) !== null
+    ownTab.setAttribute('aria-selected', String(shownOwn))
+    for (const tab of tabs) {
+      const selected = !shownOwn && tab.dataset.profile === current.activeProfile
+      tab.setAttribute('aria-selected', String(selected))
+    }
+  }
+
   function renderEffects(current: LauncherPreferences): void {
+    if (monitor) {
+      effectList.innerHTML = effectTableHtml({
+        messages,
+        profile: shownProfile(current),
+        device: (id) => ({
+          connected: bridgeState?.devices.find((item) => item.id === id)?.connected ?? false,
+          testing: testingDeviceIds.has(id),
+          canTest: Boolean(bridge?.isAvailable()),
+        }),
+        hint: hidHint,
+      })
+      return
+    }
     effectList.innerHTML = DEVICE_IDS.map((deviceId) => {
-      const profile = current.profiles[current.activeProfile][deviceId]
+      const profile = shownProfile(current)[deviceId]
       const device = bridgeState?.devices.find((item) => item.id === deviceId)
       const connected = device?.connected ?? false
       return `
@@ -406,6 +488,7 @@ export async function mountApp(
                     step="1"
                     data-role="intensity"
                     value="${effect.intensity}"
+                    style="--level: ${effect.intensity / 100}"
                     ${effect.enabled ? '' : 'disabled'}
                     title="${hidHint(key, effect.intensity)}"
                   />
@@ -420,7 +503,7 @@ export async function mountApp(
 
   function softSyncEffects(current: LauncherPreferences): void {
     for (const deviceId of DEVICE_IDS) {
-      const profile = current.profiles[current.activeProfile][deviceId]
+      const profile = shownProfile(current)[deviceId]
       const column = effectList.querySelector<HTMLElement>(`[data-device="${deviceId}"]`)
       const device = bridgeState?.devices.find((item) => item.id === deviceId)
       const status = column?.querySelector<HTMLElement>('.device-status')
@@ -437,7 +520,9 @@ export async function mountApp(
           : messages.config.testDevice
       }
       for (const key of EFFECT_KEYS) {
-        const card = column?.querySelector<HTMLElement>(`[data-effect="${key}"]`)
+        const card = effectList.querySelector<HTMLElement>(
+          `[data-device="${deviceId}"] [data-effect="${key}"]`,
+        )
         if (!card) continue
         const effect = profile[key]
         const pct = card.querySelector('.effect-pct')
@@ -449,6 +534,7 @@ export async function mountApp(
         }
         if (slider && document.activeElement !== slider) {
           slider.value = String(effect.intensity)
+          slider.style.setProperty('--level', String(effect.intensity / 100))
           slider.disabled = !effect.enabled
           slider.title = hidHint(key, effect.intensity)
         } else if (slider) {
@@ -470,10 +556,7 @@ export async function mountApp(
     if (!collapsed.config && !collapsed.flight) {
       applyConfigWidth(current.appearance.configPanelWidthPx || DEFAULT_CONFIG_WIDTH)
     }
-    for (const tab of tabs) {
-      const selected = tab.dataset.profile === current.activeProfile
-      tab.setAttribute('aria-selected', selected ? 'true' : 'false')
-    }
+    syncAircraftRow(current)
     if (rebuildEffects && !sliderPointerDown) {
       renderEffects(current)
     } else {
@@ -531,9 +614,18 @@ export async function mountApp(
       resetFlightEvents(tele.timeline)
     }
     lastAircraftKey = key
+    if (snap.aircraft.model !== loadedModel) {
+      loadedModel = snap.aircraft.model
+      showOwn = true
+      confirmRemove = false
+      // A slider that is being dragged belongs to the previous aircraft.
+      sliderPointerDown = false
+      syncChrome(prefs, true)
+    }
     engineCount = snap.aircraft.engineCount
     targetTelemetry = snap
     renderTelemetryCards(tele, snap, messages)
+    if (monitor) renderMonitor(root, snap, messages)
     syncSimPillFromTelemetry(snap, bridge?.getState() ?? {
       status: 'stopped',
       running: false,
@@ -574,9 +666,9 @@ export async function mountApp(
         prefs.appearance.reverseStickY,
       )
       const active = target.connection.simconnect === 'connected'
-      drawHud(hud, smoothFlight, active, Boolean(target.stale), messages)
+      drawHud(hud, smoothFlight, active, Boolean(target.stale), messages, prefs.appearance.theme)
     } else {
-      drawHud(hud, smoothFlight, false, false, messages)
+      drawHud(hud, smoothFlight, false, false, messages, prefs.appearance.theme)
     }
     raf = requestAnimationFrame(tick)
   }
@@ -614,10 +706,24 @@ export async function mountApp(
     btnTray = root.querySelector('#btn-win-tray') as HTMLButtonElement
     btnMax = root.querySelector('#btn-win-max') as HTMLButtonElement
     btnClose = root.querySelector('#btn-win-close') as HTMLButtonElement
-    tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.tab'))
+    tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.tab[data-profile]'))
+    ownTab = root.querySelector('#tab-aircraft') as HTMLButtonElement
+    aircraftStatus = root.querySelector('#aircraft-status') as HTMLElement
+    aircraftBtn = root.querySelector('#btn-aircraft') as HTMLButtonElement
     collapseBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('.panel-rail-btn'))
     tele = bindTelemetryPanel(root)
     hud = bindHud(root)
+
+    root.querySelectorAll<HTMLButtonElement>('.page-key').forEach((key) => {
+      key.addEventListener('click', () => {
+        page = key.dataset.page as MonitorPage
+        layout.dataset.page = page
+        root.querySelectorAll('.page-key').forEach((other) => {
+          other.setAttribute('aria-selected', String(other === key))
+        })
+      })
+    })
+    if (monitor) renderMonitor(root, targetTelemetry, messages)
 
     for (const btn of collapseBtns) {
       btn.addEventListener('click', () => {
@@ -683,11 +789,37 @@ export async function mountApp(
     tabs.forEach((tab) => {
       tab.addEventListener('click', () => {
         const profile = tab.dataset.profile as ActiveProfile
+        showOwn = false
+        confirmRemove = false
         controller.updatePreferences((current) => ({
           ...current,
           activeProfile: profile,
         }))
       })
+    })
+
+    ownTab.addEventListener('click', () => {
+      showOwn = true
+      syncChrome(prefs, true)
+    })
+
+    aircraftBtn.addEventListener('click', () => {
+      if (!loadedModel) return
+      if (!findAircraftProfile(prefs, loadedModel)) {
+        showOwn = true
+        controller.updatePreferences((current) => addAircraftProfile(current, loadedModel))
+      } else if (!confirmRemove) {
+        confirmRemove = true
+        syncAircraftRow(prefs)
+      } else {
+        confirmRemove = false
+        controller.updatePreferences((current) => removeAircraftProfile(current, loadedModel))
+      }
+    })
+    aircraftBtn.addEventListener('blur', () => {
+      if (!confirmRemove) return
+      confirmRemove = false
+      syncAircraftRow(prefs)
     })
 
     themeSelect.addEventListener('change', () => {
@@ -750,6 +882,7 @@ export async function mountApp(
       const deviceId = column?.dataset.device as DeviceId | undefined
       if (!key || !deviceId || !DEVICE_IDS.includes(deviceId)) return
       const intensity = Number(target.value)
+      target.style.setProperty('--level', String(intensity / 100))
       const pct = card?.querySelector('.effect-pct')
       if (pct) {
         pct.textContent = `${Math.round(intensity)}%`
@@ -757,25 +890,9 @@ export async function mountApp(
       }
       target.title = hidHint(key, intensity)
 
-      controller.updatePreferences((current) => {
-        const active = current.activeProfile
-        return {
-          ...current,
-          profiles: {
-            ...current.profiles,
-            [active]: {
-              ...current.profiles[active],
-              [deviceId]: {
-                ...current.profiles[active][deviceId],
-                [key]: {
-                  ...current.profiles[active][deviceId][key],
-                  intensity,
-                },
-              },
-            },
-          },
-        }
-      })
+      controller.updatePreferences((current) => (
+        changeEffect(current, shownOwnModel(current), deviceId, key, { intensity })
+      ))
     })
 
     effectList.addEventListener('change', (event) => {
@@ -787,25 +904,9 @@ export async function mountApp(
       const deviceId = column?.dataset.device as DeviceId | undefined
       if (!key || !deviceId || !DEVICE_IDS.includes(deviceId)) return
       const enabled = target.checked
-      controller.updatePreferences((current) => {
-        const active = current.activeProfile
-        return {
-          ...current,
-          profiles: {
-            ...current.profiles,
-            [active]: {
-              ...current.profiles[active],
-              [deviceId]: {
-                ...current.profiles[active][deviceId],
-                [key]: {
-                  ...current.profiles[active][deviceId][key],
-                  enabled,
-                },
-              },
-            },
-          },
-        }
-      })
+      controller.updatePreferences((current) => (
+        changeEffect(current, shownOwnModel(current), deviceId, key, { enabled })
+      ))
     })
 
     engineBtn.addEventListener('click', () => {
@@ -895,12 +996,15 @@ export async function mountApp(
     })
   }
 
-  function applyLocale(locale: LocaleCode): void {
+  /** Build the window again after a change of language or layout. */
+  function rebuildShell(locale: LocaleCode): void {
     messages = getMessages(locale)
     document.documentElement.lang = locale
     const prevCollapsed = { ...collapsed }
     const prevTele = targetTelemetry
     cancelAnimationFrame(raf)
+    monitor = prefs.appearance.theme === 'a350'
+    applyTheme(prefs.appearance.theme)
     buildShell()
     wireDom()
     collapsed = prevCollapsed
@@ -937,8 +1041,10 @@ export async function mountApp(
   controller.subscribe((next) => {
     const localeChanged = next.appearance.locale !== prefs.appearance.locale
     prefs = next
-    if (localeChanged) {
-      applyLocale(next.appearance.locale)
+    const layoutChanged = monitor !== (next.appearance.theme === 'a350')
+    if (layoutChanged) page = 'vibration'
+    if (localeChanged || layoutChanged) {
+      rebuildShell(next.appearance.locale)
     } else {
       syncChrome(next, !sliderPointerDown)
     }

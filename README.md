@@ -37,7 +37,8 @@ The recommended interface for most users, with:
 
 - live SimConnect telemetry;
 - fighter-inspired HUD;
-- Aircraft and Helicopter vibration profiles;
+- A350 theme: the window becomes an extra flight deck display with pages for live vibration, effects, flight and setup;
+- Aircraft and Helicopter vibration profiles, plus optional own sliders per aircraft type that switch automatically;
 - optional AutoStart to start the vibration bridge when the launcher opens;
 - a system-tray button and tray icon for hiding/restoring the launcher while keeping the bridge running;
 - local preferences;
@@ -150,7 +151,7 @@ This program does not send flight data over the Internet. It only uses local Sim
 
 Effects are a **haptic interpretation** of available SimVars, not certified flight fidelity.
 
-The launcher has a separate column for each supported base. Configure each effect independently per device; the same effect can be enabled on one base, both bases, or neither. Settings remain independent across Aircraft and Helicopter profiles. Existing saved settings are migrated to both devices unchanged.
+The launcher has a separate column for each supported base. Configure each effect independently per device; the same effect can be enabled on one base, both bases, or neither. Settings remain independent across Aircraft and Helicopter profiles. **Create own sliders** gives the loaded aircraft type its own set, which is used whenever that aircraft is loaded; every other aircraft keeps using the selected general profile. Existing saved settings are migrated to both devices unchanged.
 
 Each device column shows its detected name and connection state. Its **Test** button sends a brief pulse directly to that base, including while the bridge is stopped.
 

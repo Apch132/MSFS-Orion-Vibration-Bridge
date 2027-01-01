@@ -1,0 +1,708 @@
+/*
+ * A350 theme: the whole window looks like one more display in the flight deck.
+ * Slate instrument panel around a black screen with pages (layout: ui/monitor.ts).
+ * White = labels, green = active, cyan = adjustable, amber = caution, red = warning.
+ */
+
+[data-theme='a350'] {
+  --bg-deep: #000;
+  --bg-panel: #000;
+  --bg-card: #000;
+  --bg-elevated: #2b333b;
+  --border: #46515c;
+  --border-strong: #77848f;
+  --text: #f2f5f7;
+  --text-muted: #b4bfc9;
+  --text-dim: #93a0ac;
+  --accent: #1fd3f2;
+  --accent-dim: rgba(31, 211, 242, 0.16);
+  --accent-glow: transparent;
+  --green: #2ee66b;
+  --danger: #ff3b30;
+  --warn: #ffa51f;
+  --radius: 0;
+  color-scheme: dark;
+}
+
+/* Instrument panel and display frame */
+[data-theme='a350'] body {
+  padding: 14px;
+  background:
+    radial-gradient(circle at 7px 7px, #10151a 0 2.5px, #68747f 2.6px 3.6px, transparent 3.8px),
+    radial-gradient(circle at calc(100% - 7px) 7px, #10151a 0 2.5px, #68747f 2.6px 3.6px, transparent 3.8px),
+    radial-gradient(circle at 7px calc(100% - 7px), #10151a 0 2.5px, #68747f 2.6px 3.6px, transparent 3.8px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #10151a 0 2.5px, #68747f 2.6px 3.6px, transparent 3.8px),
+    linear-gradient(160deg, #47535f, #2c353e 45%, #20272e);
+}
+
+[data-theme='a350'] #app {
+  overflow: hidden;
+  background: #000;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 3px #0b0e11,
+    0 0 0 4px #5a6671,
+    inset 0 0 26px rgba(90, 130, 160, 0.1);
+}
+
+[data-theme='a350'] .titlebar,
+[data-theme='a350'] .statusbar {
+  background: #000;
+  backdrop-filter: none;
+}
+
+[data-theme='a350'] .titlebar {
+  height: 46px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+/* Keys on the screen: grey with a light upper edge */
+[data-theme='a350'] .btn,
+[data-theme='a350'] select {
+  border: 1px solid;
+  border-color: #98a5b0 #56626d #56626d #98a5b0;
+  border-radius: 3px;
+  background: linear-gradient(#4a555f, #343d46);
+  color: var(--text);
+}
+
+[data-theme='a350'] .btn:hover:not(:disabled),
+[data-theme='a350'] select:hover {
+  border-color: var(--accent);
+}
+
+[data-theme='a350'] .btn-primary:not(:disabled) {
+  color: var(--accent);
+}
+
+[data-theme='a350'] .sim-pill {
+  border: none;
+  background: none;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+[data-theme='a350'] .sim-pill[data-state='online'] {
+  color: var(--green);
+}
+
+[data-theme='a350'] .sim-pill[data-state='offline'],
+[data-theme='a350'] .sim-pill[data-state='connecting'] {
+  color: var(--warn);
+}
+
+[data-theme='a350'] .sim-pill[data-state='error'] {
+  color: var(--danger);
+}
+
+/* Page tabs as on the multifunction display */
+[data-theme='a350'] .tabs {
+  gap: 2px;
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid #98a5b0;
+  border-radius: 0;
+}
+
+[data-theme='a350'] .tab {
+  border: 1px solid #98a5b0;
+  border-bottom: none;
+  border-radius: 7px 7px 0 0;
+  background: linear-gradient(#4a555f, #343d46);
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+[data-theme='a350'] .tab[aria-selected='true'] {
+  margin-bottom: -1px;
+  padding-bottom: 8px;
+  background: #000;
+  color: var(--accent);
+  box-shadow: none;
+}
+
+[data-theme='a350'] .device-status {
+  color: var(--warn);
+  font-family: var(--mono);
+  text-transform: uppercase;
+}
+
+[data-theme='a350'] .device-status[data-connected='true'] {
+  color: var(--green);
+}
+
+[data-theme='a350'] .effect-name {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+[data-theme='a350'] .effect-pct {
+  font-size: 14px;
+}
+
+/* Lit push button: green ON, white OFF */
+[data-theme='a350'] .switch {
+  width: 38px;
+}
+
+[data-theme='a350'] .switch span {
+  border: 1px solid #77848f;
+  border-radius: 3px;
+  background: #15191d;
+}
+
+[data-theme='a350'] .switch span::after,
+[data-theme='a350'] .switch input:checked + span::after {
+  content: 'OFF';
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: 600 11px/18px var(--mono);
+  text-align: center;
+  transform: none;
+}
+
+[data-theme='a350'] .switch input:checked + span {
+  border-color: var(--green);
+  background: #06200f;
+}
+
+[data-theme='a350'] .switch input:checked + span::after {
+  content: 'ON';
+  color: var(--green);
+}
+
+[data-theme='a350'] .switch input:focus-visible + span {
+  outline: 2px solid var(--accent);
+}
+
+/* Scale with a mark every 10 % */
+[data-theme='a350'] .slider {
+  --thumb: 10px;
+  appearance: none;
+  display: block;
+  height: 22px;
+  margin: 0;
+  background:
+    linear-gradient(var(--accent), var(--accent)) calc(var(--thumb) / 2) 6px /
+      calc((100% - var(--thumb)) * (var(--level, 0))) 4px no-repeat,
+    linear-gradient(#56626d, #56626d) 50% 7px / calc(100% - var(--thumb)) 2px no-repeat,
+    repeating-linear-gradient(
+      90deg,
+      #b4bfc9 0 1px,
+      transparent 1px calc((100% - 1px) / 10)
+    ) 50% 14px / calc(100% - var(--thumb) + 1px) 5px no-repeat;
+  cursor: pointer;
+}
+
+[data-theme='a350'] .slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: 16px;
+  margin-top: -6px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+}
+
+[data-theme='a350'] .slider:focus-visible {
+  outline: 1px solid var(--accent);
+}
+
+/* Flight page */
+[data-theme='a350'] .hud-shell canvas {
+  border: none;
+  border-radius: 0;
+  background: #000;
+}
+
+[data-theme='a350'] .telemetry-stack {
+  gap: 0;
+}
+
+[data-theme='a350'] .tele-chip {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+[data-theme='a350'] .tele-chip[data-state='connected'] {
+  color: var(--green);
+}
+
+[data-theme='a350'] .tele-chip[data-state='disconnected'] {
+  color: var(--warn);
+}
+
+[data-theme='a350'] .tele-card {
+  padding: 10px 4px 12px;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+}
+
+[data-theme='a350'] .tele-card-title {
+  color: var(--text);
+  letter-spacing: 0.08em;
+}
+
+[data-theme='a350'] .tele-card:has(.engine-gauges) {
+  order: -1;
+}
+
+[data-theme='a350'] .tele-grid > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 10px;
+}
+
+[data-theme='a350'] .tele-k {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+[data-theme='a350'] .tele-v {
+  color: var(--green);
+  font-size: 13px;
+  text-align: right;
+}
+
+[data-theme='a350'] .engine-gauge {
+  position: relative;
+  align-items: center;
+  padding: 0;
+  border: none;
+}
+
+[data-theme='a350'] .engine-gauge:not([data-na]) .engine-bar,
+[data-theme='a350'] .engine-gauge:not([data-na]) strong {
+  display: none;
+}
+
+[data-theme='a350'] .engine-dial {
+  display: block;
+  width: min(100%, 170px);
+}
+
+[data-theme='a350'] .dial-scale {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.2;
+}
+
+[data-theme='a350'] .dial-needle {
+  stroke: var(--green);
+  stroke-width: 2.4;
+}
+
+[data-theme='a350'] .dial-box {
+  fill: #000;
+  stroke: #77848f;
+  stroke-width: 0.8;
+}
+
+[data-theme='a350'] .dial-value {
+  fill: var(--green);
+  font: 600 13px var(--mono);
+  text-anchor: end;
+}
+
+[data-theme='a350'] .stick-box,
+[data-theme='a350'] .throttle-track,
+[data-theme='a350'] .rudder-track,
+[data-theme='a350'] .brake-bar {
+  border-radius: 0;
+}
+
+[data-theme='a350'] .stick-pip,
+[data-theme='a350'] .rudder-pip,
+[data-theme='a350'] .throttle-fill {
+  background: var(--green);
+  box-shadow: none;
+}
+
+/* Memo line at the bottom */
+[data-theme='a350'] .statusbar {
+  border-top: 1px solid var(--border-strong);
+  padding-block: 7px;
+}
+
+[data-theme='a350'] .statusbar > span {
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+[data-theme='a350'] .save-status[data-status='Saved'] {
+  color: var(--green);
+}
+
+/* Page keys along the upper edge */
+[data-theme='a350'] .page-keys {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding-left: 10px;
+}
+
+[data-theme='a350'] .page-key {
+  height: 34px;
+  padding: 0 18px;
+  border: 1px solid #98a5b0;
+  border-bottom: none;
+  border-radius: 7px 7px 0 0;
+  background: linear-gradient(#4a555f, #343d46);
+  color: var(--text);
+  cursor: pointer;
+  font: 600 13px var(--font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+[data-theme='a350'] .page-key[aria-selected='true'] {
+  height: 35px;
+  margin-bottom: -1px;
+  background: #000;
+  color: var(--accent);
+}
+
+[data-theme='a350'] .page-key:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+[data-theme='a350'] .titlebar .btn {
+  align-self: center;
+}
+
+[data-theme='a350'] .titlebar .sim-pill {
+  align-self: center;
+}
+
+/* Pages */
+.monitor {
+  flex: 1;
+  min-height: 0;
+}
+
+.monitor .page {
+  display: none;
+  height: 100%;
+  padding: 12px 22px 14px;
+  overflow: auto;
+}
+
+.monitor[data-page='vibration'] .page-vibration,
+.monitor[data-page='flight'] .page-flight {
+  display: grid;
+}
+
+.monitor[data-page='effects'] .page-effects,
+.monitor[data-page='setup'] .page-setup {
+  display: block;
+}
+
+.monitor h2 {
+  justify-self: start;
+  width: max-content;
+  margin: 0;
+  border-bottom: 2px solid var(--text);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+/* Vibration page */
+.page-vibration {
+  grid-template: auto minmax(0, 1fr) / minmax(220px, 1fr) minmax(0, 1.9fr) minmax(220px, 1fr);
+  column-gap: 12px;
+}
+
+.page-vibration h2 {
+  grid-column: 1 / -1;
+}
+
+.grips {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  min-height: 0;
+}
+
+.grip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.grip-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.grip-dial {
+  width: min(100%, 250px);
+}
+
+[data-theme='a350'] .grip-dial .engine-dial {
+  width: 100%;
+}
+
+.active-effects {
+  align-self: center;
+  width: 100%;
+  max-width: 270px;
+  height: 236px;
+}
+
+.active-effects ul {
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--border-strong);
+  list-style: none;
+}
+
+.active-effects li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--green);
+  font: 600 14px/1.75 var(--mono);
+  text-transform: uppercase;
+}
+
+.active-effects li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.active-effects .none {
+  color: var(--text-dim);
+}
+
+.synoptic {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.synoptic .body {
+  fill: #1a2026;
+  stroke: #aab6c0;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.synoptic .window,
+.synoptic .part {
+  fill: #05080a;
+  stroke: #aab6c0;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+.synoptic .body.is-active {
+  fill: color-mix(in srgb, var(--warn) calc(var(--glow) * 45%), #1a2026);
+  stroke: var(--warn);
+}
+
+.synoptic .part.is-active {
+  fill: color-mix(in srgb, var(--green) calc(var(--glow) * 100%), #05080a);
+  stroke: var(--green);
+}
+
+/* Gear as on the real wheel page: green triangle down, red in transit, nothing when up. */
+.synoptic .wheel {
+  stroke: #56626d;
+  fill: none;
+}
+
+.synoptic[data-gear='down'] .wheel {
+  stroke: var(--green);
+  stroke-width: 2;
+}
+
+.synoptic[data-gear='moving'] .wheel {
+  stroke: var(--danger);
+  stroke-width: 2;
+}
+
+.synoptic text {
+  text-anchor: middle;
+}
+
+.synoptic .k {
+  fill: var(--text);
+  font: 600 10px var(--font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.synoptic .v {
+  fill: var(--green);
+  font: 600 17px var(--mono);
+}
+
+/* Missing data is shown as amber crosses. */
+.synoptic[data-live='false'] .v {
+  fill: var(--warn);
+}
+
+/* Effects page */
+.effects-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 8px 0 4px;
+}
+
+.effects-head .tabs {
+  flex: 0 1 420px;
+  margin: 0;
+}
+
+.effects-head .brand-sub {
+  flex: 1;
+  font-size: 12px;
+}
+
+.effect-line {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr);
+  align-items: center;
+  column-gap: 34px;
+  min-height: 24px;
+}
+
+.effect-devices {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  padding: 5px 0;
+  background: #000;
+}
+
+.device-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.device-head strong {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.device-head .btn {
+  margin-left: auto;
+  padding: 3px 10px;
+}
+
+.effect-table h3 {
+  margin: 3px 0 1px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.effect-cell > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 38px;
+  align-items: center;
+  gap: 12px;
+}
+
+.effect-cell .slider {
+  min-width: 0;
+}
+
+/* Flight page */
+.page-flight {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 24px;
+}
+
+.page-flight h2 {
+  grid-column: 1 / -1;
+}
+
+.pfd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.pfd .hud-shell {
+  width: 100%;
+  height: 100%;
+  max-width: 560px;
+  max-height: 560px;
+  aspect-ratio: auto;
+}
+
+[data-theme='a350'] .tele-status-row {
+  order: -2;
+  padding: 0 4px 8px;
+  gap: 24px;
+}
+
+/* Setup page */
+.page-setup .setup-rows,
+.page-setup .intensity-help {
+  max-width: 760px;
+}
+
+.page-setup .field-row {
+  min-height: 52px;
+  margin: 0;
+  padding: 8px 0;
+  border-top: none;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.page-setup small {
+  display: block;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.page-setup .intensity-help {
+  margin-top: 18px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 12px;
+}
+
+/* Permanent data at the bottom */
+.memo,
+.permanent {
+  display: flex;
+  gap: 26px;
+}
+
+.permanent b {
+  color: var(--green);
+  font-weight: 600;
+}

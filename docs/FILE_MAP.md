@@ -21,6 +21,8 @@ One line per notable path for the v1.0.0 preparation work.
 | `scripts/ensure-bridge-host.js` | Ensure/rebuild Tauri sidecar with runtime check |
 | `scripts/build-bridge-host.js` | pkg SEA build + copy into Tauri binaries |
 | `apps/launcher/src/ui/hud.ts` | Canvas HUD; MFDconnect attitude conventions |
+| `apps/launcher/src/ui/monitor.ts` | Window layout of the A350 theme (pages: vibration, effects, flight, setup) |
+| `apps/launcher/src/theme-a350.css` | Styles of the A350 theme |
 | `apps/launcher/src-tauri/tauri.conf.json` | Tauri app id, CSP, sidecar wiring |
 | `apps/launcher/src-tauri/capabilities/default.json` | Least-privilege IPC/window permissions |
 | `docs/TELEMETRY.md` | SimVar / protocol / cadence documentation |

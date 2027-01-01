@@ -2,7 +2,7 @@
 
 import type { LocaleCode } from '../i18n'
 
-export type ThemePreference = 'cockpit' | 'dark' | 'light' | 'system'
+export type ThemePreference = 'cockpit' | 'a350' | 'dark' | 'light' | 'system'
 export type ActiveProfile = 'aircraft' | 'helicopter'
 export type DeviceId = 'throttle' | 'joystick'
 export type { LocaleCode }
@@ -46,6 +46,9 @@ export type VibrationProfile = {
   takeoffThrust: EffectSettings
 }
 
+/** Own sliders of one aircraft type, used whenever that aircraft is loaded. */
+export type AircraftProfile = Record<DeviceId, VibrationProfile> & { model: string }
+
 export type LauncherPreferences = {
   schemaVersion: 2
   autoStart: boolean
@@ -54,6 +57,7 @@ export type LauncherPreferences = {
     aircraft: Record<DeviceId, VibrationProfile>
     helicopter: Record<DeviceId, VibrationProfile>
   }
+  aircraftProfiles: AircraftProfile[]
   appearance: {
     theme: ThemePreference
     /** UI language. Detected from OS on first launch, then persisted. */

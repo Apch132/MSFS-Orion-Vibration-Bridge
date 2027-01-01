@@ -182,6 +182,26 @@ function enginePrimary(eng: TelemetryEngine, messages: MessageTree): string {
   return eng.combustion ? messages.flight.idle : messages.flight.off
 }
 
+/** Round gauge from 0 % (left) over the top to 100 % (lower right), like an N1 dial. */
+export function engineDial(level: number): string {
+  const point = (percent: number, radius: number): string => {
+    const a = Math.PI + (percent / 100) * Math.PI * 1.17
+    return `${(50 + Math.cos(a) * radius).toFixed(1)} ${(44 + Math.sin(a) * radius).toFixed(1)}`
+  }
+  const ticks = [0, 20, 40, 60, 80, 100]
+    .map((p) => `M${point(p, 34)}L${point(p, 38)}`)
+    .join('')
+  const scale = `M${point(0, 38)}A38 38 0 1 1 ${point(100, 38)}`
+  return `
+    <svg class="engine-dial" viewBox="0 0 100 76" aria-hidden="true">
+      <path class="dial-scale" d="${scale}${ticks}" />
+      <path class="dial-needle" d="M${point(level, 8)}L${point(level, 41)}" />
+      <rect class="dial-box" x="52" y="52" width="44" height="18" />
+      <text class="dial-value" x="93" y="66">${level.toFixed(1)}</text>
+    </svg>
+  `
+}
+
 function renderEngineGauges(
   el: HTMLElement,
   engines: TelemetryEngine[],
@@ -211,6 +231,7 @@ function renderEngineGauges(
     parts.push(`
       <div class="engine-gauge" data-running="${eng.running ? 'true' : 'false'}">
         <span class="tele-k">${messages.flight.eng} ${eng.index}</span>
+        ${engineDial(level)}
         <div class="engine-bar"><div style="width:${level}%"></div></div>
         <strong>${enginePrimary(eng, messages)}</strong>
       </div>

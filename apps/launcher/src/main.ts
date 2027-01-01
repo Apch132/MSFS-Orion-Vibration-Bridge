@@ -1,4 +1,5 @@
 import './styles.css'
+import './theme-a350.css'
 import { LauncherBridgeClient } from './bridge-client'
 import {
   PreferencesController,
