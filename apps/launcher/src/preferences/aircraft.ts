@@ -1,3 +1,4 @@
+import { MAX_AIRCRAFT_PROFILES } from './types'
 import type {
   AircraftProfile,
   DeviceId,
@@ -25,7 +26,7 @@ export function addAircraftProfile(
   prefs: LauncherPreferences,
   model: string,
 ): LauncherPreferences {
-  if (!model || findAircraftProfile(prefs, model)) return prefs
+  if (!model || prefs.aircraftProfiles.length >= MAX_AIRCRAFT_PROFILES || findAircraftProfile(prefs, model)) return prefs
   const base = structuredClone(prefs.profiles[prefs.activeProfile])
   return { ...prefs, aircraftProfiles: [...prefs.aircraftProfiles, { model, ...base }] }
 }

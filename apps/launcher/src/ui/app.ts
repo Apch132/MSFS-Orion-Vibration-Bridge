@@ -8,6 +8,7 @@ import {
 } from '../preferences'
 import {
   EFFECT_KEYS,
+  MAX_AIRCRAFT_PROFILES,
   type ActiveProfile,
   type DeviceId,
   type EffectKey,
@@ -419,11 +420,14 @@ export async function mountApp(
     ownTab.textContent = own?.model ?? ''
     ownTab.title = own?.model ?? ''
     ownTab.parentElement?.classList.toggle('has-aircraft', Boolean(own))
+    const atLimit = !own && current.aircraftProfiles.length >= MAX_AIRCRAFT_PROFILES
     const text = !loadedModel
       ? messages.config.aircraftNone
-      : own ? messages.config.aircraftOwn : messages.config.aircraftGeneral
-    aircraftStatus.textContent = formatMessage(text, { name: loadedModel })
+      : own ? messages.config.aircraftOwn
+        : atLimit ? messages.config.aircraftLimit : messages.config.aircraftGeneral
+    aircraftStatus.textContent = formatMessage(text, { name: loadedModel, max: MAX_AIRCRAFT_PROFILES })
     aircraftBtn.hidden = !loadedModel
+    aircraftBtn.disabled = atLimit
     aircraftBtn.textContent = !own
       ? messages.config.aircraftCreate
       : confirmRemove ? messages.config.aircraftRemoveConfirm : messages.config.aircraftRemove
@@ -806,6 +810,7 @@ export async function mountApp(
     aircraftBtn.addEventListener('click', () => {
       if (!loadedModel) return
       if (!findAircraftProfile(prefs, loadedModel)) {
+        if (prefs.aircraftProfiles.length >= MAX_AIRCRAFT_PROFILES) return
         showOwn = true
         controller.updatePreferences((current) => addAircraftProfile(current, loadedModel))
       } else if (!confirmRemove) {

@@ -2,6 +2,8 @@
 
 Unofficial Windows utility for driving vibration motors on supported WINCTRL (formerly WinWing) Orion 2 controllers in Microsoft Flight Simulator using SimConnect telemetry.
 
+**Development branch: v1.1.0-rc.1 — pending native Windows and live hardware qualification.**
+
 **Stable release v1.0.0 — tested and working in MSFS 2024 with physical WINCTRL Orion 2 hardware.**
 
 [Download on GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.0.0) · [Download on Flightsim.to](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback)
@@ -102,6 +104,8 @@ See [v1.0.0 release notes](docs/RELEASE_NOTES_v1.0.0.md) for checksums and Virus
 - **December 2026** — Stable v1.0.0 released with improved haptics, reliability and runtime security.
 
 Community contributions: [@bwood18](https://github.com/bwood18) and [@SkyRoboticsLLC](https://github.com/SkyRoboticsLLC) via [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2).
+
+Community contributions: [@T3flon](https://github.com/T3flon) via [PR #4](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/4) and [PR #5](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/5).
 
 ## Supported hardware (tested with v1.0.0)
 
@@ -291,6 +295,8 @@ npm run smoke:bridge-host
 ```
 
 Requires MSFS 2024 in a flight for a full SimConnect pass (exit code `4` if the sim is offline).
+
+The A350 monitor displays calculated haptic commands, not measurements of physical motor activity or proof of HID delivery. Aircraft profiles are limited to 200; delete an unused profile to create another.
 
 ## Planned features
 

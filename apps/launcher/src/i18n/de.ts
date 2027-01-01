@@ -58,6 +58,7 @@ export const de: MessageTree = {
     profileAircraft: 'Flugzeug',
     profileHelicopter: 'Hubschrauber',
     aircraftNone: 'Lade ein Flugzeug, um ihm eigene Regler zu geben.',
+    aircraftLimit: 'Profillimit erreicht ({max}). Lösche ein Profil, um ein weiteres anzulegen.',
     aircraftGeneral: '{name} nutzt die allgemeinen Regler.',
     aircraftOwn: '{name} nutzt eigene Regler.',
     aircraftCreate: 'Eigene Regler anlegen',
@@ -145,6 +146,8 @@ export const de: MessageTree = {
   },
   monitor: {
     vibration: 'Vibration',
+    calculatedVibration: 'Berechnete Vibration',
+    calculatedHint: 'Berechnete Befehle, keine gemessene Motoraktivität oder bestätigte HID-Übertragung.',
     effects: 'Effekte',
     flight: 'Flug',
     setup: 'Einstellungen',

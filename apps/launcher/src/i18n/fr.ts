@@ -58,6 +58,7 @@ export const fr: MessageTree = {
     profileAircraft: 'Avion',
     profileHelicopter: 'Hélicoptère',
     aircraftNone: 'Chargez un appareil pour lui donner ses propres curseurs.',
+    aircraftLimit: 'Limite de profils atteinte ({max}). Supprimez un profil pour en ajouter un autre.',
     aircraftGeneral: '{name} utilise les curseurs généraux.',
     aircraftOwn: '{name} utilise ses propres curseurs.',
     aircraftCreate: 'Créer ses curseurs',
@@ -145,6 +146,8 @@ export const fr: MessageTree = {
   },
   monitor: {
     vibration: 'Vibration',
+    calculatedVibration: 'Vibrations calculées',
+    calculatedHint: 'Commandes calculées, et non activité mesurée des moteurs ni confirmation d’envoi HID.',
     effects: 'Effets',
     flight: 'Vol',
     setup: 'Réglages',

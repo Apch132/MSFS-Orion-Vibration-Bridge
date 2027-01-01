@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { MAX_AIRCRAFT_PROFILES } from '../src/preferences/types'
 import {
   addAircraftProfile,
   changeEffect,
@@ -291,6 +292,18 @@ describe('launcher preferences', () => {
 
     assert.deepEqual(validateAndMigratePreferences(structuredClone(prefs)), prefs)
     assert.deepEqual(removeAircraftProfile(prefs, 'A359').aircraftProfiles, [])
+  })
+
+  it('prevents exceeding the aircraft profile limit and permits creation after deletion', () => {
+    let prefs = getDefaultPreferences()
+    for (let i = 0; i < MAX_AIRCRAFT_PROFILES; i++) prefs = addAircraftProfile(prefs, `TEST-${i}`)
+    assert.equal(prefs.aircraftProfiles.length, MAX_AIRCRAFT_PROFILES)
+    assert.equal(addAircraftProfile(prefs, 'EXTRA'), prefs)
+    assert.deepEqual(validateAndMigratePreferences(prefs), prefs)
+    prefs = removeAircraftProfile(prefs, 'TEST-0')
+    prefs = addAircraftProfile(prefs, 'EXTRA')
+    assert.equal(prefs.aircraftProfiles.length, MAX_AIRCRAFT_PROFILES)
+    assert.ok(findAircraftProfile(prefs, 'EXTRA'))
   })
 
   it('starts without own aircraft sliders for settings saved before they existed', () => {

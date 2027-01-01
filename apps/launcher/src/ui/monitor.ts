@@ -20,7 +20,7 @@ export type MonitorPage = 'vibration' | 'effects' | 'flight' | 'setup'
 const PAGES: MonitorPage[] = ['vibration', 'effects', 'flight', 'setup']
 
 const GROUPS: Array<{ title: 'groupEngines' | 'groupGround' | 'groupAir'; keys: EffectKey[] }> = [
-  { title: 'groupEngines', keys: ['engine', 'afterburner', 'reverseThrust', 'apu'] },
+  { title: 'groupEngines', keys: ['engine', 'afterburner', 'takeoffThrust', 'reverseThrust', 'apu'] },
   {
     title: 'groupGround',
     keys: ['gear', 'touchdown', 'groundRoll', 'surfaceBumps', 'braking', 'skid', 'softGround', 'tailStrike'],
@@ -32,6 +32,7 @@ const GROUPS: Array<{ title: 'groupEngines' | 'groupGround' | 'groupAir'; keys: 
 const ZONES: Partial<Record<EffectKey, string>> = {
   engine: 'engines',
   afterburner: 'engines',
+  takeoffThrust: 'engines',
   reverseThrust: 'engines',
   apu: 'apu',
   gear: 'gear',
@@ -123,8 +124,8 @@ export function monitorShellHtml(options: MonitorShellOptions): string {
       <div id="panel-splitter" hidden></div>
 
       <section class="page page-vibration">
-        <h2>${m.vibration}</h2>
-        <div class="grips">
+        <h2>${m.calculatedVibration}</h2>
+        <div class="grips" title="${m.calculatedHint}">
           ${gripHtml('mon-throttle-l', m.throttleLeft)}
           ${gripHtml('mon-throttle-r', m.throttleRight)}
         </div>
@@ -132,7 +133,7 @@ export function monitorShellHtml(options: MonitorShellOptions): string {
         <div class="grips">
           ${gripHtml('mon-joystick', m.joystick)}
           <div class="active-effects">
-            <span class="grip-name">${m.active}</span>
+            <span class="grip-name" title="${m.calculatedHint}">${m.active}</span>
             <ul id="mon-active"><li class="none">${m.none}</li></ul>
           </div>
         </div>

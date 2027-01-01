@@ -3,6 +3,7 @@ import { getDefaultPreferences } from './defaults'
 import { sameModel } from './aircraft'
 import {
   CURRENT_SCHEMA_VERSION,
+  MAX_AIRCRAFT_PROFILES,
   type AircraftProfile,
   type DeviceId,
   EFFECT_KEYS,
@@ -67,7 +68,6 @@ function normalizeDeviceProfiles(
 
 /** Same limits as the bridge (lib/bridge/preferences.js). */
 const MAX_MODEL_LENGTH = 128
-const MAX_AIRCRAFT_PROFILES = 200
 
 /** Broken and duplicate entries are dropped. */
 function normalizeAircraftProfiles(

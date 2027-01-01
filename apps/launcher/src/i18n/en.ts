@@ -59,6 +59,7 @@ export type MessageTree = {
     profileAircraft: string
     profileHelicopter: string
     aircraftNone: string
+    aircraftLimit: string
     aircraftGeneral: string
     aircraftOwn: string
     aircraftCreate: string
@@ -146,6 +147,8 @@ export type MessageTree = {
   /** Pages of the A350 display. */
   monitor: {
     vibration: string
+    calculatedVibration: string
+    calculatedHint: string
     effects: string
     flight: string
     setup: string
@@ -225,6 +228,7 @@ export const en: MessageTree = {
     profileAircraft: 'Aircraft',
     profileHelicopter: 'Helicopter',
     aircraftNone: 'Load an aircraft to give it its own sliders.',
+    aircraftLimit: 'Aircraft profile limit reached ({max}). Delete a profile to add another.',
     aircraftGeneral: '{name} uses the general sliders.',
     aircraftOwn: '{name} uses its own sliders.',
     aircraftCreate: 'Create own sliders',
@@ -312,6 +316,8 @@ export const en: MessageTree = {
   },
   monitor: {
     vibration: 'Vibration',
+    calculatedVibration: 'Calculated vibration',
+    calculatedHint: 'Calculated commands, not measured motor activity or confirmed HID delivery.',
     effects: 'Effects',
     flight: 'Flight',
     setup: 'Setup',

@@ -184,3 +184,7 @@ Command `getTelemetry` returns the latest snapshot.
 - Launcher remains usable; SimConnect shows Disconnected / Connecting.
 - Missing WINCTRL HID does not block telemetry.
 - Sidecar crash marks the last snapshot `stale` and SimConnect `error`.
+
+## A350 haptic monitor
+
+Haptic values represent computed commands and isolated effect levels, not measured motor activity or confirmed device delivery. They can be displayed without attached HID hardware. The connection indicators remain the source of device connection status.

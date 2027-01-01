@@ -1,6 +1,6 @@
 {
   "name": "winwing-vibration-launcher",
-  "version": "1.0.0",
+  "version": "1.1.0-rc.1",
   "private": true,
   "type": "module",
   "description": "Tauri desktop launcher for WINCTRL MSFS Vibration Bridge preferences",
