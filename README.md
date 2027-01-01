@@ -1,10 +1,44 @@
 # WINCTRL MSFS Vibration Bridge
 
+[![Release](https://img.shields.io/github/v/release/Apch132/MSFS-Orion-Vibration-Bridge)](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases)
+[![License](https://img.shields.io/github/license/Apch132/MSFS-Orion-Vibration-Bridge)](LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/Apch132/MSFS-Orion-Vibration-Bridge/total)](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases)
+[![Stars](https://img.shields.io/github/stars/Apch132/MSFS-Orion-Vibration-Bridge)](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/stargazers)
+[![Contributors](https://img.shields.io/github/contributors/Apch132/MSFS-Orion-Vibration-Bridge)](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/graphs/contributors)
+
+![Windows](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&logoColor=white)
+![MSFS](https://img.shields.io/badge/MSFS-2024-0078D4)
+![Hardware](https://img.shields.io/badge/WINCTRL-Orion%202-2E8B57)
+![SimConnect](https://img.shields.io/badge/SDK-SimConnect-0078D4)
+
+![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
+![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-black?logo=rust&logoColor=white)
+[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/5WrzkfhKVH)
+[![Flightsim.to](https://img.shields.io/badge/Flightsim.to-Project%20page-0088CC)](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback)
+
 Unofficial Windows utility for driving vibration motors on supported WINCTRL (formerly WinWing) Orion 2 controllers in Microsoft Flight Simulator using SimConnect telemetry.
 
 **Version 1.1.0**
 
 [Download on GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.1.0) · [Flightsim.to project page](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback)
+
+## 💬 Community & Discord 
+
+A dedicated Orion Bridge Discord community is now available for users, contributors, developers, and anyone curious about the project.
+
+Join us to:
+
+- Discuss Orion Bridge and its future development.
+- Get technical support and report bugs.
+- Suggest new features and improvements.
+- Participate in testing and contribute to the project.
+- Share your flight simulation experience.
+
+Multilingual discussions are supported through an integrated translation bot.
+
+**[Join the Orion Bridge Discord server](https://discord.gg/5WrzkfhKVH)**
+
 
 ### What's new in v1.1.0
 
