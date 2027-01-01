@@ -331,6 +331,8 @@ Once that missing piece was understood, the Orion 2 implementation worked as exp
 
 The original Orion 2 support, vibration engine, SimConnect integration and Desktop Launcher were developed independently of Ursa Minor FFB. The v1.0.0 branch incorporates the launcher and configurable haptic improvements from [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2), credited to **[@bwood18](https://github.com/bwood18)** and **[@SkyRoboticsLLC](https://github.com/SkyRoboticsLLC)**; the original Git author is preserved.
 
+The v1.1.0 release incorporates major contributions by **[@T3flon](https://github.com/T3flon)**: expanded ground, taxi, landing, engine and event haptics, improved SimVar fallbacks, German localization, per-aircraft profiles and the optional A350-inspired theme with its haptic monitor, through [PR #4](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/4) and [PR #5](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/5). The original Git authorship is preserved. Thank you for your impressive work and contribution to the project!
+
 ## Contributing
 
 Bug reports and compatibility notes are welcome. Please include:
