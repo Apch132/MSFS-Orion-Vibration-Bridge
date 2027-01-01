@@ -69,6 +69,8 @@ Groups register/request separately (`OPTIONAL_GROUPS`). One definition exception
 | reverse_nozzle | 21 | `TURB ENG REVERSE NOZZLE PERCENT:1–4` | Percent | 1–4 | SIM_FRAME | yes | yes | no | new | reverse thrust per engine | engaged flag | code+docs |
 | pushback | 22 | `PUSHBACK ATTACHED` | Bool | N/A | SIM_FRAME | yes | yes | no | new | pushback cue | none | code+docs |
 | engine_failure | 23 | `ENG FAILED:1–4`, `ENG ON FIRE:1–4` | Bool | 1–4 | SIM_FRAME | yes | yes | no | new | engine failure cue | none | code+docs |
+| fire_ini | 25 | `L:INI_FIRE_ENG_1_FIRE`, `L:INI_FIRE_ENG_2_FIRE`, `L:INI_FIRE_APU_FIRE`, `L:INI_FIRE_MLG_BAY` | Number (0/1) | – | SIM_FRAME | yes | yes | no | new | fire cues | `ENG ON FIRE` (engines only) | recorded on the iniBuilds A350, where `ENG ON FIRE` stays 0 |
+| speed_limit_ini | 26 | `L:INI_MAX_SPEED` | Number (knots) | – | SIM_FRAME | yes | yes | no | new | overspeed cue | `OVERSPEED WARNING` | iniBuilds A350, where `OVERSPEED WARNING` stays 0 |
 
 \*SURFACE CONDITION / INFO VALID documented in 2024 retail miscellaneous page; treat 2020 parity as historical where present in 2020 HTML docs.
 
