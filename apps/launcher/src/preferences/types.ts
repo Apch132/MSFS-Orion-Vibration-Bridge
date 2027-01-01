@@ -43,6 +43,7 @@ export type VibrationProfile = {
   softGround: EffectSettings
   tailStrike: EffectSettings
   reverseThrust: EffectSettings
+  takeoffThrust: EffectSettings
 }
 
 export type LauncherPreferences = {
@@ -91,6 +92,7 @@ export const EFFECT_KEYS: EffectKey[] = [
   'softGround',
   'tailStrike',
   'reverseThrust',
+  'takeoffThrust',
 ]
 
 export type SaveStatus = 'Saved' | 'Saving…' | 'Error'

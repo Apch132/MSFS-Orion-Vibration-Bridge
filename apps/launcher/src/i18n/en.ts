@@ -97,6 +97,7 @@ export type MessageTree = {
     softGround: string
     tailStrike: string
     reverseThrust: string
+    takeoffThrust: string
   }
   save: {
     saved: string
@@ -237,6 +238,7 @@ export const en: MessageTree = {
     softGround: 'Soft ground (heavy aircraft)',
     tailStrike: 'Tail strike',
     reverseThrust: 'Reverse thrust',
+    takeoffThrust: 'Take-off thrust (FLX/TOGA)',
   },
   save: {
     saved: 'Saved',

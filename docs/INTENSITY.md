@@ -48,7 +48,8 @@ Defaults are **not** all 100%. They map former feel-unit peaks so the stock Airc
 | Engine start (jets) | `0.35 × min(1, N2/30)^2.5` while the starter turns the engine, one 500 ms jolt of 0.65 at light-off, then down to 0 at 55 % N2 | 0..1 | 18 | 40 | Uses the engine slider; on the matching throttle grip, half on the joystick. Rumble up to about 16 of 255, jolt up to about 45; replaces the APU rumble meanwhile; silent if `GENERAL ENG STARTER` is not reported |
 | Soft ground | weight factor × ramp from 1 to 5 kt; the throttle grips swap between 1 and 0.2 every 400 ms, the joystick stays at 1; then the gain below | 0..1 | 100 | 100 | For an airliner on grass about 85 % on the joystick and 80 % on the grips; nothing for light aircraft or on firm ground |
 | Tail strike | 1 while a learned tail contact point touches, then 400 ms decay | 0..1 | 80 | 80 | Needs pitch ≥5° and GS ≥40 kt |
-| Reverse thrust | nozzle position × N1 share × speed share, see below | 0..1 | 90 | 0 (off) | About 230 of 255 on the throttle grips at full reverse |
+| Reverse thrust | nozzle position × N1 share × speed share, see below | 0..1 | 90 | 0 (off) | About 230 of 255 on the throttle grips at full reverse; a steady 0.22 on all motors if only the engaged flag is reported |
+| Take-off thrust | lever detent, see below | 0..1 | 20 | 0 (off) | iniBuilds Airbus only: 0.5 in FLX/MCT, 1 in TOGA |
 
 Jet engine rumble is reduced on the ground at low thrust: silent up to 30 % N1, full from 60 % N1. When N1 is not reported it is unchanged. After lift-off it fades out within 6 s, so that single events stand out.
 
@@ -59,8 +60,8 @@ These use the sliders above. The left and right throttle grips stand for the lef
 | Cue | Slider | Factor |
 |-----|--------|--------|
 | Reverse thrust | Reverse thrust | nozzle position × (0.3 → 1 from 20 to 45 % N1) × (0.4 → 1 from 30 to 80 kt); replaces the steady jet rumble of that engine; 40 % on the joystick |
-| Touchdown per wheel | Touchdown | main wheels: 0.4 + touchdown factor on their own grip, 25 % on the joystick; nose wheel: 0.6 + pitch rate / 4 °/s on the joystick, 20 % on the grips; 500 ms each. Without `GEAR IS ON GROUND` the common pulse stays |
-| Take-off thrust (iniBuilds Airbus) | Afterburner | 1/3 in the FLX/MCT detent, 2/3 in TOGA, so 10 % and 20 % of full strength; eases in and out within about 1 s; the joystick follows the higher engine. Not added to the engine rumble, the stronger one counts |
+| Touchdown per wheel | Touchdown | main wheels: 0.4 + touchdown factor on their own grip, 25 % on the joystick; nose wheel: 0.6 + pitch rate / 4 °/s on the joystick, 20 % on the grips; 500 ms each. Without `GEAR IS ON GROUND`, or when none of these flags changes with the landing, the common pulse stays |
+| Take-off thrust (iniBuilds Airbus) | Take-off thrust | 0.5 in the FLX/MCT detent, 1 in TOGA, so 10 % and 20 % of full strength by default; eases in and out within about 1 s; the joystick follows the higher engine. Not added to the engine rumble, the stronger one counts |
 | Runway bumps | Surface bumps | 0 → 0.5 from 0.015 to 0.12 g of quick vertical acceleration, from 40 kt up |
 | Pothole | G-force | the same 100 ms hit, 0.4 → 1 from 0.25 to 0.5 g, on pavement from 5 kt up |
 | Lifted wheel | Ground roll | roll and runway bumps drop to 30 % on the grip whose wheel is in the air |
@@ -89,7 +90,7 @@ Below 5 kt on the ground, jumps of the body acceleration are ignored, because th
 | Tail strike | `CONTACT POINT IS ON GROUND:3–24` | Points that stay clear while the aircraft sits level are learned as non-wheels; no cue until then. Depends on the aircraft defining a tail scrape point |
 | Turning too fast | Ground speed × heading change per 200 ms | Estimate of the side load, for aircraft that report no skid. SimConnect does not tell which contact point is the nose wheel, so a slide without braking counts as the nose wheel |
 | Braking | `BRAKE LEFT/RIGHT POSITION` | Autobrake is felt only if the aircraft moves these variables |
-| Jet reverse | `GENERAL ENG REVERSE THRUST ENGAGED` on ground | Bounded engine-slider rumble |
+| Jet reverse | `GENERAL ENG REVERSE THRUST ENGAGED` on ground | Bounded rumble on the reverse thrust slider; only used while no nozzle position is reported |
 | Helo freewheel / coning | FREEWHEELING softens rotor; DISK CONING light aero | VRS assist SimVar **not** used |
 | Master warn/caution | Telemetry only | No continuous haptic from held alerts |
 

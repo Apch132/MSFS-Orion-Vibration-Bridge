@@ -6,6 +6,7 @@ const { computeMotorIntensities } = require('../lib/bridge/compute')
 const { getDefaultBridgePreferences } = require('../lib/bridge/preferences')
 const { createTouchdownTracker } = require('../lib/vibration-core')
 const { DEVICE_CONFIG } = require('../lib/bridge/create-bridge')
+const { OPTIONAL_FLOAT_VARS, createInitialFlightState } = require('../lib/bridge/simvars')
 
 const LEFT = 'F15EX L'
 const RIGHT = 'F15EX R'
@@ -13,9 +14,12 @@ const STICK = 'F16 JGRIP'
 const G = 32.174
 
 /** 50 Hz rig with two jets; changes may be functions of the elapsed time in ms. */
-function createRig(initial = {}) {
+function createRig(initial = {}, sliders = {}) {
   const preferences = getDefaultBridgePreferences()
-  for (const device of Object.values(preferences.profiles.aircraft)) device.apu.enabled = true
+  for (const device of Object.values(preferences.profiles.aircraft)) {
+    device.apu.enabled = true
+    for (const [effect, intensity] of Object.entries(sliders)) device[effect].intensity = intensity
+  }
   const touchdown = createTouchdownTracker()
   const meta = { lastEngineType: -1, lastEnginesRunning: -1 }
   const state = {
@@ -66,6 +70,13 @@ describe('take-off thrust', () => {
     assert.ok(run(20000, { engCombustion1: 0 }).at(-1)[LEFT] < 1)
   })
 
+  it('has its own slider', () => {
+    const toga = { ...flying, thrustLeverAngle1: 45, thrustLeverAngle2: 45 }
+    const level = (sliders) => createRig(toga, sliders)(10000).at(-1)[LEFT]
+    assert.ok(level({ takeoffThrust: 0 }) < 1)
+    assert.ok(Math.abs(level({ afterburner: 0 }) - level({})) < 0.01)
+  })
+
   it('does not add to the engine rumble on the runway', () => {
     const roll = { ...flying, onGround: 1, engPctMaxRpm1: 88, engPctMaxRpm2: 88 }
     const plain = createRig(roll)(5000).at(-1)
@@ -89,6 +100,15 @@ describe('reverse thrust', () => {
     assert.ok(low < high * 0.8 && low > high * 0.5, `waves ${low}..${high}`)
   })
 
+  it('uses the reverse thrust slider when only the engaged flag is reported', () => {
+    const engaged = (flag, sliders) => createRig({ ...landing, engReverse1: flag }, sliders)(1000).at(-1)[LEFT]
+    const added = (sliders) => engaged(1, sliders) - engaged(0, sliders)
+    assert.ok(added({}) > 20)
+    assert.ok(Math.abs(added({ reverseThrust: 45 }) - added({}) / 2) < 0.5)
+    assert.ok(Math.abs(added({ engine: 0 }) - added({})) < 0.01)
+    assert.equal(added({ reverseThrust: 0 }), 0)
+  })
+
   it('eases off with the ground speed', () => {
     const run = createRig({ ...landing, engReverseNozzle1: 98, engReverseNozzle2: 98 })
     assert.ok(peak(run(200, { groundSpeedKnots: 25 }), LEFT) < peak(createRig({ ...landing, engReverseNozzle1: 98, engReverseNozzle2: 98 })(200), LEFT) * 0.6)
@@ -101,6 +121,32 @@ describe('touchdown wheel by wheel', () => {
     gearOnGround0: 0, gearOnGround1: 0, gearOnGround2: 0,
     contactOnGround0: 0, contactOnGround1: 0, contactOnGround2: 0,
   }
+
+  const gear = (value) => ({ gearOnGround0: value, gearOnGround1: value, gearOnGround2: value })
+
+  it('keeps the common pulse when the wheel flags stay down in the air', () => {
+    const run = createRig({ ...air, ...gear(1) })
+    run(1000)
+    const hit = run(200, { onGround: 1 })
+    for (const motor of [LEFT, RIGHT, STICK]) assert.ok(peak(hit, motor) > 120, `${motor} ${peak(hit, motor)}`)
+  })
+
+  it('keeps the common pulse and the full roll when the wheel flags stay up after landing', () => {
+    const run = createRig({ ...air, ...gear(1), onGround: 1 })
+    run(1000)
+    run(5000, { ...gear(0), onGround: 0 })
+    const landed = run(3000, { onGround: 1 })
+    assert.ok(peak(landed, LEFT) > 120)
+    const plain = createRig({ ...air, ...gear(1), onGround: 1 })(3000)
+    assert.ok(Math.abs(landed.at(-1)[LEFT] - plain.at(-1)[LEFT]) < 1)
+  })
+
+  it('does not take a short hop of the wheels for a touchdown', () => {
+    const run = createRig({ ...air, ...gear(1), onGround: 1 })
+    const before = peak(run(3000), LEFT)
+    run(300, { ...gear(0), onGround: 0 })
+    assert.ok(peak(run(500, { ...gear(1), onGround: 1 }), LEFT) < before + 20)
+  })
 
   it('hits the left, the right and then the nose', () => {
     const run = createRig(air)
@@ -298,5 +344,12 @@ describe('rough air', () => {
     const run = createRig(flight)
     assert.ok(peak(run(5000, { accelBodyY: shake(0.12) }), STICK) > peak(calm, STICK) + 10)
     assert.ok(peak(run(1000, { gForce: 2, accelBodyY: shake(0.12) }), STICK) <= peak(calm, STICK) + 1)
+  })
+})
+
+describe('optional SimVars', () => {
+  it('all start as unavailable', () => {
+    const state = createInitialFlightState()
+    for (const [, , key] of OPTIONAL_FLOAT_VARS) assert.equal(state[key], null, key)
   })
 })

@@ -96,6 +96,7 @@ export const de: MessageTree = {
     softGround: 'Weicher Boden (schwere Flugzeuge)',
     tailStrike: 'Heckaufsetzer',
     reverseThrust: 'Schubumkehr',
+    takeoffThrust: 'Startschub (FLX/TOGA)',
   },
   save: {
     saved: 'Gespeichert',

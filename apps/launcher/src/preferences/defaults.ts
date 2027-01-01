@@ -31,6 +31,7 @@ function defaultAircraftProfile(): VibrationProfile {
     softGround: effect(100),
     tailStrike: effect(80),
     reverseThrust: effect(90),
+    takeoffThrust: effect(20),
   }
 }
 
@@ -55,6 +56,7 @@ function defaultHelicopterProfile(): VibrationProfile {
     softGround: effect(100),
     tailStrike: effect(80),
     reverseThrust: effect(0, false),
+    takeoffThrust: effect(0, false),
   }
 }
 

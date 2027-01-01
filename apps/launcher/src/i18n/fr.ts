@@ -96,6 +96,7 @@ export const fr: MessageTree = {
     softGround: 'Sol meuble (avions lourds)',
     tailStrike: 'Toucher de queue',
     reverseThrust: 'Inverseurs de poussée',
+    takeoffThrust: 'Poussée de décollage (FLX/TOGA)',
   },
   save: {
     saved: 'Enregistré',
