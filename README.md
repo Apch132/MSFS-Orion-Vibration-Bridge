@@ -2,17 +2,24 @@
 
 Unofficial Windows utility for driving vibration motors on supported WINCTRL (formerly WinWing) Orion 2 controllers in Microsoft Flight Simulator using SimConnect telemetry.
 
-**Development branch: v1.1.0-rc.1 — pending native Windows and live hardware qualification.**
+**Version 1.1.0**
 
-**Stable release v1.0.0 — tested and working in MSFS 2024 with physical WINCTRL Orion 2 hardware.**
+[Download on GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.1.0) · [Flightsim.to project page](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback)
 
-[Download on GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.0.0) · [Download on Flightsim.to](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback)
+### What's new in v1.1.0
 
-The Windows Desktop Launcher was successfully installed and tested in flight by the maintainer, including live HUD, SimConnect telemetry and haptic feedback. All **149 automated Windows tests passed**.
+- Expanded ground, taxi, landing and engine haptics, with independent take-off thrust (FLX/TOGA) intensity.
+- Optional A350-inspired theme with a live calculated vibration monitor, effects, flight and setup pages.
+- Automatically selected per-aircraft slider profiles and German localization.
+- Refined event handling and optional SimVar fallbacks.
+
+Thanks to [@T3flon](https://github.com/T3flon) for the major contributions in [PR #4](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/4) and [PR #5](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/5).
+
+[Full release notes](docs/RELEASE_NOTES_v1.1.0.md) · [Changelog](CHANGELOG.md)
 
 ## Compatibility
 
-This project targets Microsoft Flight Simulator 2024. Version 1.0.0 has been tested on Windows with Microsoft Flight Simulator 2024 and the Orion 2 hardware listed below.
+This project targets Microsoft Flight Simulator 2024. The v1.0.0 hardware baseline was tested on Windows with Microsoft Flight Simulator 2024 and the Orion 2 hardware listed below. The v1.1.0 release candidate received maintainer installation and interface feedback; comprehensive live effect regression testing is not claimed.
 
 It relies on real-time telemetry provided through SimConnect.
 
@@ -80,32 +87,16 @@ Launcher preferences are stored by Tauri Store at `%APPDATA%\community.winwing.m
 
 ## Project status
 
-**v1.0.0 is the latest stable release**, published on GitHub on December 11, 2026 and on Flightsim.to on December 12.
+**v1.1.0** integrates the community haptic and launcher improvements. The preceding v1.1.0-rc.1 passed all 233 automated tests, TypeScript checking, Windows x64 packaging, silent NSIS installation and embedded runtime verification. The stable release workflow repeats these checks on the final version before publication.
 
-**Tested and working with Microsoft Flight Simulator 2024 and physical WINCTRL Orion 2 hardware.** On December 11–12, 2026, the project maintainer successfully installed the Windows Desktop Launcher and verified its HUD and vibration output during a real simulator flight. The packaged bridge-host smoke test confirmed SimConnect SunRise, both supported HID bases and incoming telemetry. The standalone CLI was built and its embedded runtime verified on Windows; the live HUD and vibration checks were performed using the launcher.
+The v1.0.0 hardware baseline was validated in a real MSFS 2024 flight in December 2026. Full live validation of every new effect, aircraft, optional SimVar and migration path in v1.1.0 is not claimed. Haptic tuning remains experimental. Binaries are unsigned.
 
-| Validation | Result |
-|---|---|
-| Windows automated tests | **149/149 passed** (7 vibration-core, 103 CLI, 39 launcher) |
-| Launcher TypeScript typecheck | Passed |
-| npm audits (root and launcher) | 0 vulnerabilities reported at build time |
-| Windows x64 CLI SEA, bridge-host and NSIS builds | Passed |
-| Embedded Node.js runtime | v22.24.0 verified on CLI, built sidecar and installed sidecar |
-| NSIS installation | Passed |
-| Packaged bridge-host smoke test | Passed — SunRise, both HID bases, incoming telemetry |
-| Live MSFS 2024 flight | HUD and vibration output verified manually with Orion 2 hardware |
-
-The successful live test establishes that the application works with the tested configuration. It does not certify every effect, aircraft, optional SimVar, failure/reconnect scenario, tray behaviour or preference migration. Haptic tuning remains experimental. Binaries are unsigned. Earlier Cargo audit warnings are not claimed resolved. npm audits and VirusTotal results are point-in-time findings, not a guarantee of security.
-
-See [v1.0.0 release notes](docs/RELEASE_NOTES_v1.0.0.md) for checksums and VirusTotal reports. [Development patch notes](patchnote.md) document the implementation history.
+See [v1.1.0 release notes](docs/RELEASE_NOTES_v1.1.0.md), [v1.0.0 validation history](docs/RELEASE_NOTES_v1.0.0.md) and [development patch notes](patchnote.md).
 
 - **March 23, 2026** — Initial private CLI prototype.
 - **July 17, 2026** — Development resumed for a public release, introducing the Desktop Launcher.
-- **December 2026** — Stable v1.0.0 released with improved haptics, reliability and runtime security.
-
-Community contributions: [@bwood18](https://github.com/bwood18) and [@SkyRoboticsLLC](https://github.com/SkyRoboticsLLC) via [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2).
-
-Community contributions: [@T3flon](https://github.com/T3flon) via [PR #4](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/4) and [PR #5](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/5).
+- **December 2026** — Stable v1.0.0 released.
+- **January 2027** — v1.1.0 with expanded haptics, per-aircraft profiles and A350 theme.
 
 ## Supported hardware (tested with v1.0.0)
 
@@ -121,10 +112,10 @@ Other WINCTRL PIDs, grips, or bases are **not** claimed to work.
 
 ## Install from a release
 
-- **Desktop Launcher (recommended):** download the NSIS installer from [GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.0.0) or the complete ZIP from [Flightsim.to](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback). Extract the ZIP if applicable, then run the installer. No separate Node.js installation or developer environment is required.
-- **Classic CLI:** the standalone `WinwingVibration.exe` is available on [GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.0.0). It uses built-in haptic settings; launcher preferences are not shared with the CLI in v1.0.0.
+- **Desktop Launcher (recommended):** download the NSIS installer from [GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.1.0) or check availability on [Flightsim.to](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback). Extract the ZIP if applicable, then run the installer. No separate Node.js installation or developer environment is required.
+- **Classic CLI:** the standalone `WinwingVibration.exe` is available on [GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.1.0). It uses built-in haptic settings; launcher preferences are not shared with the CLI.
 
-Connect the supported hardware and start MSFS 2024. Release binaries are unsigned; Windows SmartScreen may show a reputation warning. Verify the SHA-256 digest and consult the [release notes](docs/RELEASE_NOTES_v1.0.0.md) for scan results. Do not bypass security protections.
+Connect the supported hardware and start MSFS 2024. Release binaries are unsigned; Windows SmartScreen may show a reputation warning. Verify the SHA-256 digest supplied with the GitHub release. The v1.0.0 scan results do not apply to newly built binaries. Do not bypass security protections.
 
 ## Usage
 
@@ -313,7 +304,8 @@ Planned tray improvements:
 - Only the listed USB PIDs / grip combinations are supported
 - Desktop launcher is autonomous (bundled `bridge-host` sidecar); CLI from source still needs Node.js
 - UI telemetry is capped at ~15 Hz; HUD interpolates locally (not a certified instrument)
-- Control positions use SimConnect surface/lever positions (not raw USB HID axes)
+- The Controls panel uses SimConnect surface/lever positions, not physical USB input axes. Indicators may remain neutral on some aircraft even when hardware moves; direct hardware-input diagnostics are deferred to v1.1.1.
+- The NSIS installer may offer uninstall or install-over options for an existing version; a dedicated in-place upgrade path and migration qualification are deferred.
 - Release binaries are unsigned
 - Effect quality depends on SimVars each aircraft publishes
 - Third-party aircraft may omit or mishandle some variables
