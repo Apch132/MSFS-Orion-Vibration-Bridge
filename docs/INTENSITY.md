@@ -73,6 +73,7 @@ These use the sliders above. The left and right throttle grips stand for the lef
 | Engine shutdown (jets, on the ground) | Engine | `0.35 × (N2 / N2 at cut-off)^1.5` on the matching grip, half on the joystick; the APU rumble pauses meanwhile and returns over 5 s |
 | Engine failure or fire | G-force | uneven shake on the matching grip; a failure hits at once with 0.28 and fades over 10 s, a fire starts with a 1 s tremble of 0.02, 4 s of silence and two knocks of 0.15 with a tremble after each, then comes and goes from 10 to 42 s, stronger each time and once up to 0.5, with three knocks of 0.5 in the quiet moments, and fades from 0.28 over 25 s. Fades within 5 s once N1 drops below 5 % or the fire is out; 35 % on the joystick |
 | APU or wheel well fire (iniBuilds A350) | G-force | one dull thud of about 0.9 s on all grips as the fire breaks out, 0.15 for the APU and 0.5 for the wheel well |
+| Overspeed | G-force | uneven shake in flight while `OVERSPEED WARNING` is on, or more than 4 kt above the limit the iniBuilds A350 reports; 0.18 after 1.5 s, building up to 0.35 within 10 s, in waves; throttle grips × 0.6; fades within 2.5 s |
 | Rough air | G-force | 0 → 0.17 from 0.02 to 0.32 g of quick vertical acceleration, fading out from 0.3 g of manoeuvre load; 60 % on the throttle grips |
 
 Long shakes (reverse thrust, speed brakes, engine failure, sliding nose wheel) come and go in slow, irregular waves: they drop by up to 40 % (30 % for the nose wheel) and never exceed the factors above.
