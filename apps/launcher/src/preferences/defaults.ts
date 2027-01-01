@@ -15,7 +15,7 @@ function defaultAircraftProfile(): VibrationProfile {
     master: effect(100),
     engine: effect(18),
     afterburner: effect(30),
-    gear: effect(35),
+    gear: effect(50),
     flaps: effect(18),
     stall: effect(70),
     gForce: effect(100),
@@ -23,6 +23,15 @@ function defaultAircraftProfile(): VibrationProfile {
     touchdown: effect(100),
     groundRoll: effect(40),
     transonic: effect(55),
+    highSpeed: effect(100),
+    apu: effect(12, false),
+    surfaceBumps: effect(40),
+    braking: effect(40),
+    skid: effect(80),
+    softGround: effect(100),
+    tailStrike: effect(80),
+    reverseThrust: effect(90),
+    takeoffThrust: effect(20),
   }
 }
 
@@ -39,6 +48,15 @@ function defaultHelicopterProfile(): VibrationProfile {
     touchdown: effect(100),
     groundRoll: effect(40),
     transonic: effect(0, false),
+    highSpeed: effect(100),
+    apu: effect(12, false),
+    surfaceBumps: effect(40),
+    braking: effect(40),
+    skid: effect(80),
+    softGround: effect(100),
+    tailStrike: effect(80),
+    reverseThrust: effect(0, false),
+    takeoffThrust: effect(0, false),
   }
 }
 

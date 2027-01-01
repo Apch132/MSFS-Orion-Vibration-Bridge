@@ -33,9 +33,17 @@ describe('i18n', () => {
     assert.equal(detectSystemLocale('fr-CA'), 'fr')
   })
 
+  it('detects German from OS language tags', () => {
+    assert.equal(detectSystemLocale('de'), 'de')
+    assert.equal(detectSystemLocale('de-DE'), 'de')
+    assert.equal(detectSystemLocale('de-AT'), 'de')
+    assert.equal(normalizeLocale('de-CH'), 'de')
+    assert.equal(getMessages('de').bridge.start, 'Starten')
+  })
+
   it('falls back to English', () => {
     assert.equal(detectSystemLocale('en'), 'en')
-    assert.equal(detectSystemLocale('de-DE'), 'en')
+    assert.equal(detectSystemLocale('es-ES'), 'en')
     assert.equal(detectSystemLocale(''), 'en')
     assert.equal(normalizeLocale('nope', 'en'), 'en')
   })
@@ -70,7 +78,7 @@ describe('i18n', () => {
     })
     assert.equal(prefs.appearance.theme, 'dark')
     assert.equal(prefs.appearance.reverseStickY, true)
-    assert.ok(prefs.appearance.locale === 'en' || prefs.appearance.locale === 'fr')
+    assert.ok(['en', 'fr', 'de'].includes(prefs.appearance.locale))
   })
 })
 

@@ -430,7 +430,8 @@ pub fn shutdown_host(state: &BridgeHost) {
   host.alive.store(false, Ordering::SeqCst);
 }
 
-#[tauri::command]
+// Runs off the main thread: starting the sidecar can take seconds and would freeze the window.
+#[tauri::command(async)]
 pub fn bridge_ensure(app: AppHandle, state: State<'_, Arc<BridgeHost>>) -> Result<(), String> {
   ensure_host(&app, &state)
 }

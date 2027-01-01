@@ -264,6 +264,14 @@ describe('ground-roll / touchdown / accel compute', () => {
     assert.ok(bumpy > concrete)
   })
 
+  it('makes rough ground clearly stronger than pavement at taxi speed', () => {
+    const at = (surfaceType) => computeGroundRollFactor({
+      onGround: 1, groundSpeedKnots: 15, surfaceType, surfaceInfoValid: 1,
+    })
+    assert.ok(at(1) > at(4) * 2) // grass vs asphalt
+    assert.ok(at(3) > at(1)) // bumpy grass vs grass
+  })
+
   it('uses per-contact surface when that contact is on ground', () => {
     const factor = computeGroundRollFactor({
       onGround: 1,
@@ -281,10 +289,10 @@ describe('ground-roll / touchdown / accel compute', () => {
     assert.ok(Math.abs(factor - globalBumpy) < 1e-9)
   })
 
-  it('keeps ground-roll at zero airspeed threshold', () => {
+  it('is silent while standing or creeping', () => {
     assert.equal(computeGroundRollFactor({
       onGround: 1,
-      groundSpeedKnots: 5,
+      groundSpeedKnots: 3,
       surfaceType: 3,
     }), 0)
   })
@@ -334,7 +342,7 @@ describe('ground-roll / touchdown / accel compute', () => {
   it('multi-engine jet uses pct max rpm independently', () => {
     const out = computeMotorIntensities({
       state: {
-        onGround: 0,
+        onGround: 1,
         groundSpeedKnots: 0,
         numberOfEngines: 2,
         engCombustion1: 1,

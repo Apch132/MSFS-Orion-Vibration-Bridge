@@ -1,5 +1,5 @@
 /** Locale codes supported by the launcher. */
-export type LocaleCode = 'en' | 'fr'
+export type LocaleCode = 'en' | 'fr' | 'de'
 
 export type MessageTree = {
   app: {
@@ -66,6 +66,7 @@ export type MessageTree = {
     language: string
     languageEn: string
     languageFr: string
+    languageDe: string
     resetHint: string
     reset: string
     enableEffect: string
@@ -88,6 +89,15 @@ export type MessageTree = {
     touchdown: string
     groundRoll: string
     transonic: string
+    highSpeed: string
+    apu: string
+    surfaceBumps: string
+    braking: string
+    skid: string
+    softGround: string
+    tailStrike: string
+    reverseThrust: string
+    takeoffThrust: string
   }
   save: {
     saved: string
@@ -134,7 +144,7 @@ export type MessageTree = {
 
 export const en: MessageTree = {
   app: {
-    title: 'WinWing MSFS Vibration Bridge',
+    title: 'WINCTRL MSFS Vibration Bridge',
     subtitle: 'Desktop launcher',
     dragHint: 'Drag to move · double-click to maximize',
   },
@@ -197,6 +207,7 @@ export const en: MessageTree = {
     language: 'Language',
     languageEn: 'English',
     languageFr: 'Français',
+    languageDe: 'Deutsch',
     resetHint: 'Restore both profiles, theme, and language',
     reset: 'Reset defaults',
     enableEffect: 'Enable',
@@ -219,6 +230,15 @@ export const en: MessageTree = {
     touchdown: 'Touchdown',
     groundRoll: 'Ground roll',
     transonic: 'Transonic',
+    highSpeed: 'High speed (prop/glider)',
+    apu: 'APU',
+    surfaceBumps: 'Surface bumps',
+    braking: 'Braking',
+    skid: 'Skidding',
+    softGround: 'Soft ground (heavy aircraft)',
+    tailStrike: 'Tail strike',
+    reverseThrust: 'Reverse thrust',
+    takeoffThrust: 'Take-off thrust (FLX/TOGA)',
   },
   save: {
     saved: 'Saved',

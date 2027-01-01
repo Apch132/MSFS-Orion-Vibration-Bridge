@@ -5,6 +5,7 @@ const {
   safeNumber,
   buildVibPacket,
   intensityToHidByte,
+  intensityToHidByteFine,
   engFxForHandle,
   pistonTurbopropEngineFx,
   jetEngineRpmFx,
@@ -30,6 +31,18 @@ test('buildVibPacket is exactly 14 bytes with command layout', () => {
   assert.deepStrictEqual(pkt, [
     0x02, 0x01, 0xBF, 0x00, 0x00, 0x03, 0x49, 0, 200, 0, 0, 0, 0, 0,
   ])
+})
+
+test('intensityToHidByteFine sends levels below 1 on only some ticks', () => {
+  const memory = {}
+  const send = (level, ticks) => Array.from({ length: ticks }, () => intensityToHidByteFine(level, memory))
+  assert.deepStrictEqual(send(0.25, 8), [0, 0, 0, 1, 0, 0, 0, 1])
+  assert.strictEqual(send(0.1, 100).filter(Boolean).length, 10)
+  assert.deepStrictEqual(send(0, 3), [0, 0, 0])
+  assert.deepStrictEqual(send(1, 3), [1, 1, 1])
+  assert.deepStrictEqual(send(127.6, 2), [128, 128])
+  assert.deepStrictEqual(send(300, 1), [255])
+  assert.deepStrictEqual(send(NaN, 1), [0])
 })
 
 test('intensityToHidByte clamps HID bytes to 0..255 (never 256)', () => {

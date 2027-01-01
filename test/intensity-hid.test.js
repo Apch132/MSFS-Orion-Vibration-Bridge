@@ -2,9 +2,14 @@
 
 const { describe, it } = require('node:test')
 const assert = require('node:assert/strict')
-const { scaleEffect, applyMaster, getDefaultBridgePreferences } = require('../lib/bridge/preferences')
+const {
+  scaleEffect,
+  applyMaster,
+  getDefaultBridgePreferences,
+  validateBridgePreferences,
+} = require('../lib/bridge/preferences')
 const { intensityToHidByte, HID_MAX } = require('../lib/vibration-core')
-const { computeMotorIntensities } = require('../lib/bridge/compute')
+const { computeMotorIntensities, transonicFactor } = require('../lib/bridge/compute')
 const { createTouchdownTracker } = require('../lib/vibration-core')
 const { DEVICE_CONFIG } = require('../lib/bridge/create-bridge')
 
@@ -176,8 +181,17 @@ describe('HID intensity semantics', () => {
     assert.equal(scaleEffect({ enabled: false, intensity: 100 }, 1), 0)
   })
 
-  it('scales ground roll quadratically above 10 kt while on the ground', () => {
-    assert.equal(groundRollOutput(10, true), 0)
+  it('keeps a gentle ground roll level at taxi speed', () => {
+    const taxi = 255 * 0.0034
+    assert.equal(groundRollOutput(3, true), 0)
+    assert.ok(Math.abs(groundRollOutput(10, true) - taxi) < 0.01)
+    assert.ok(Math.abs(groundRollOutput(30, true) - taxi) < 0.01)
+    assert.equal(groundRollOutput(20, false), 0)
+  })
+
+  it('scales ground roll quadratically from 60 kt while on the ground', () => {
+    assert.ok(groundRollOutput(45, true) < 255 / 16)
+    assert.ok(Math.abs(groundRollOutput(60, true) - 255 / 9) < 0.01)
     assert.ok(Math.abs(groundRollOutput(90, true) - 63.75) < 0.01)
     assert.equal(groundRollOutput(180, true), 255)
     assert.equal(groundRollOutput(300, true), 255)
@@ -211,14 +225,15 @@ describe('HID intensity semantics', () => {
   it('scales speed-brake haptics through the per-device effect setting', () => {
     assert.equal(controlEffectOutput({ speedbrakePct: 0 })['F15EX L'], 0)
     const full = controlEffectOutput({ speedbrakePct: 100 })
-    assert.equal(full['F15EX L'], 255)
-    assert.equal(full['F16 JGRIP'], 255)
+    // Slow waves lower the shake by up to 40 %.
+    assert.ok(full['F16 JGRIP'] <= 63.75 && full['F16 JGRIP'] >= 63.75 * 0.6)
+    assert.ok(Math.abs(full['F15EX L'] - full['F16 JGRIP'] * 0.75) < 1e-9)
     const half = controlEffectOutput({
       speedbrakePct: 100,
       intensity: 50,
     })
-    assert.equal(half['F15EX L'], 127.5)
-    assert.equal(half['F16 JGRIP'], 127.5)
+    assert.ok(Math.abs(half['F15EX L'] - full['F15EX L'] / 2) < 1e-9)
+    assert.ok(Math.abs(half['F16 JGRIP'] - full['F16 JGRIP'] / 2) < 1e-9)
     assert.equal(controlEffectOutput({
       speedbrakePct: 100,
       enabled: false,
@@ -281,7 +296,7 @@ describe('HID intensity semantics', () => {
     const a = prefs.profiles.aircraft.throttle
     assert.equal(a.engine.intensity, 18)
     assert.equal(a.afterburner.intensity, 30)
-    assert.equal(a.gear.intensity, 35)
+    assert.equal(a.gear.intensity, 50)
     assert.equal(a.flaps.intensity, 18)
     assert.equal(a.stall.intensity, 70)
     assert.equal(a.gForce.intensity, 100)
@@ -348,7 +363,7 @@ describe('HID intensity semantics', () => {
       engCombustion1: 1,
       engineRpm1: 10000,
       engineType: 1,
-      onGround: 0,
+      onGround: 1,
       stallWarning: 0,
       gearLeftPct: 0,
       gearRightPct: 0,
@@ -394,7 +409,7 @@ describe('HID intensity semantics', () => {
         engCombustion1: 1,
         engineRpm1: 10000,
         engineType: 1,
-        onGround: 0,
+        onGround: 1,
         stallWarning: 0,
         gearLeftPct: 0,
         gearRightPct: 0,
@@ -419,5 +434,55 @@ describe('HID intensity semantics', () => {
     assert.equal(out['F15EX L'], 0)
     assert.ok(out['F16 JGRIP'] > 0)
     assert.ok(out['F16 JGRIP'] >= 255)
+  })
+})
+
+describe('separately adjustable background rumble', () => {
+  function run(state, mutate = () => {}) {
+    const prefs = getDefaultBridgePreferences()
+    for (const device of ['throttle', 'joystick']) mutate(prefs.profiles.aircraft[device])
+    return computeMotorIntensities({
+      state: { numberOfEngines: 1, engineType: 1, gForce: 1, onGround: 0, ...state },
+      preferences: prefs,
+      touchdown: createTouchdownTracker(),
+      nowMs: 1000,
+      meta: { lastEngineType: -1, lastEnginesRunning: -1 },
+      deviceConfig: DEVICE_CONFIG,
+    })
+  }
+
+  it('keeps the APU rumble off until it is switched on', () => {
+    const apu = { onGround: 1, apuPctRpm: 100 }
+    assert.equal(run(apu)['F16 JGRIP'], 0)
+    assert.ok(Math.abs(run(apu, (p) => { p.apu.enabled = true })['F16 JGRIP'] - 30.6) < 0.01)
+  })
+
+  it('keeps the previous propeller high-speed default and makes it adjustable', () => {
+    const cruise = { engineType: 5, engCombustion1: 1, airspeedKnots: 300 }
+    assert.ok(Math.abs(run(cruise)['F16 JGRIP'] - 153) < 0.01)
+    assert.ok(Math.abs(run(cruise, (p) => { p.highSpeed.intensity = 50 })['F16 JGRIP'] - 76.5) < 0.01)
+    assert.equal(run(cruise, (p) => { p.highSpeed.enabled = false })['F16 JGRIP'], 0)
+  })
+
+  it('fills the new effects in for saved settings that lack them', () => {
+    const saved = getDefaultBridgePreferences()
+    delete saved.profiles.aircraft.throttle.apu
+    delete saved.profiles.aircraft.throttle.highSpeed
+    const { throttle } = validateBridgePreferences(saved).profiles.aircraft
+    assert.deepEqual(throttle.apu, { enabled: false, intensity: 12 })
+    assert.deepEqual(throttle.highSpeed, { enabled: true, intensity: 100 })
+  })
+
+  it('has no transonic buffet at airliner cruise and fades it in above Mach 0.90', () => {
+    assert.equal(transonicFactor(0.85), 0)
+    assert.equal(transonicFactor(0.9), 0)
+    assert.ok(transonicFactor(0.92) > 0 && transonicFactor(0.92) < transonicFactor(0.95))
+    assert.equal(transonicFactor(1), 1)
+  })
+
+  it('keeps the stall cue airborne with all engines out', () => {
+    const stalled = { engCombustion1: 0, stallWarning: 1 }
+    assert.ok(Math.abs(run(stalled)['F16 JGRIP'] - 178.5) < 0.01)
+    assert.equal(run({ ...stalled, onGround: 1 })['F16 JGRIP'], 0)
   })
 })

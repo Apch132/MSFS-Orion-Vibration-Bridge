@@ -2,7 +2,7 @@ import type { MessageTree } from './en'
 
 export const fr: MessageTree = {
   app: {
-    title: 'WinWing MSFS Vibration Bridge',
+    title: 'WINCTRL MSFS Vibration Bridge',
     subtitle: 'Lanceur bureau',
     dragHint: 'Glisser pour déplacer · double-clic pour maximiser',
   },
@@ -65,6 +65,7 @@ export const fr: MessageTree = {
     language: 'Langue',
     languageEn: 'English',
     languageFr: 'Français',
+    languageDe: 'Deutsch',
     resetHint: 'Restaurer les profils, le thème et la langue',
     reset: 'Réinitialiser',
     enableEffect: 'Activer',
@@ -87,6 +88,15 @@ export const fr: MessageTree = {
     touchdown: 'Touchdown',
     groundRoll: 'Roulage',
     transonic: 'Transsonique',
+    highSpeed: 'Haute vitesse (hélice/planeur)',
+    apu: 'APU',
+    surfaceBumps: 'Bosses au sol',
+    braking: 'Freinage',
+    skid: 'Glissade',
+    softGround: 'Sol meuble (avions lourds)',
+    tailStrike: 'Toucher de queue',
+    reverseThrust: 'Inverseurs de poussée',
+    takeoffThrust: 'Poussée de décollage (FLX/TOGA)',
   },
   save: {
     saved: 'Enregistré',

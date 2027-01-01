@@ -101,7 +101,7 @@ Required pack. A failure here blocks SimConnect telemetry.
 | CATEGORY | STRING256 | category |
 | ATC TYPE | STRING32 | atcType |
 
-### Optional groups (def/req 10–17)
+### Optional groups (def/req 10–19)
 
 Independent definition/request packs. Values stay `null` until a valid sample arrives (`null` ≠ valid `0`). A SimConnect exception disables **only the mapped group** when `sendId`/`index` matches; core telemetry stays up. Status: `getState().optionalGroups`.
 
@@ -115,8 +115,15 @@ Independent definition/request packs. Values stay `null` until a valid sample ar
 | helo_opt (15) | FREEWHEELING UNIT ENGAGED; ROTOR RPM; DISK CONING PCT | rotor % core; ignore freewheel/coning |
 | touchdown_diag (16) | PLANE TOUCHDOWN NORMAL VELOCITY (last TD; consume once) | airborne vertical speed |
 | warnings_opt (17) | MASTER WARNING/CAUTION ACTIVE | telemetry `null` (unknown) |
+| contact_extra (18) | CONTACT POINT IS ON GROUND :3–24 | no tail strike cue |
+| weight_opt (19) | TOTAL WEIGHT | no extra soft-ground rumble |
+| engine_start (20) | GENERAL ENG STARTER :1–4 | no engine start cue |
+| thrust_lever (24) | L:INI_AUTOTHRUST_TLA :1–2 (iniBuilds Airbus) | no take-off thrust hum |
+| reverse_nozzle (21) | TURB ENG REVERSE NOZZLE PERCENT :1–4 | constant reverse rumble if the engaged flag is set |
+| pushback (22) | PUSHBACK ATTACHED | no pushback cue |
+| engine_failure (23) | ENG FAILED / ENG ON FIRE :1–4 | no engine failure cue |
 
-Contact indices `:0–2` for `CONTACT POINT_*` are **anonymous probes** (not assumed nose/left/right). `GEAR IS ON GROUND:0/1/2` uses documented center/left/right gear indices.
+Contact indices `:0–2` for `CONTACT POINT_*` are **anonymous probes** (not assumed nose/left/right). `GEAR IS ON GROUND:0/1/2` uses documented center/left/right gear indices. Soft ground is told apart by side only while the contact points match these gear flags.
 
 Optional UI fields (no HUD redesign): `aircraftState.masterWarning` / `masterCaution` ∈ `{ null, false, true }`.
 
@@ -131,6 +138,7 @@ Afterburner: approximate via `TURB ENG AFTERBURNER PCT ACTIVE` when the aircraft
 | Core floats | monotonic (`options.now`) | **2 s** (`SIM_STALE_MS`) | Motors zeroed; `stale: true` on UI snapshot; haptic forbidden until a new **complete** core frame |
 | Optional groups | monotonic | **3 s** (`OPTIONAL_STALE_MS`) | Group values → `null`, status `stale`; **does not** invalidate a healthy core |
 | Transport connected | — | — | Alone never authorizes vibration |
+| Implausible core (loading flight) | monotonic | until **3 s** after the last implausible value | Motors zeroed, cue timers reset. Implausible: parked with 0 g, ground speed jump over 30 kt, or N2 jump over 15 % while parked |
 
 Group status: `pending` (defined, awaiting first valid frame) → `active` → `disabled` (exception/sync fail) / `stale` (silence).  
 SimConnect exceptions correlate via **packet sendId** returned by node-simconnect 4.2.1 (not `index` / defId coincidence).
@@ -173,5 +181,5 @@ Command `getTelemetry` returns the latest snapshot.
 ## Without MSFS / HID
 
 - Launcher remains usable; SimConnect shows Disconnected / Connecting.
-- Missing WinWing HID does not block telemetry.
+- Missing WINCTRL HID does not block telemetry.
 - Sidecar crash marks the last snapshot `stale` and SimConnect `error`.

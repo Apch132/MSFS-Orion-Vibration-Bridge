@@ -29,6 +29,21 @@ export type VibrationProfile = {
   touchdown: EffectSettings
   groundRoll: EffectSettings
   transonic: EffectSettings
+  /** Airframe rumble at high airspeed (propeller aircraft and gliders). */
+  highSpeed: EffectSettings
+  /** APU rumble while all engines are off. */
+  apu: EffectSettings
+  /** Short bumps while taxiing, spaced by distance travelled. */
+  surfaceBumps: EffectSettings
+  /** Wheel braking on the ground. */
+  braking: EffectSettings
+  /** Wheels sliding over the ground. */
+  skid: EffectSettings
+  /** Tail touching the ground during rotation or flare. */
+  softGround: EffectSettings
+  tailStrike: EffectSettings
+  reverseThrust: EffectSettings
+  takeoffThrust: EffectSettings
 }
 
 export type LauncherPreferences = {
@@ -69,6 +84,15 @@ export const EFFECT_KEYS: EffectKey[] = [
   'touchdown',
   'groundRoll',
   'transonic',
+  'highSpeed',
+  'apu',
+  'surfaceBumps',
+  'braking',
+  'skid',
+  'softGround',
+  'tailStrike',
+  'reverseThrust',
+  'takeoffThrust',
 ]
 
 export type SaveStatus = 'Saved' | 'Saving…' | 'Error'

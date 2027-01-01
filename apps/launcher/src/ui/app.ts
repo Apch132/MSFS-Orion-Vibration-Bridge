@@ -190,6 +190,7 @@ export async function mountApp(
                 <select id="locale-select">
                   <option value="en">${messages.config.languageEn}</option>
                   <option value="fr">${messages.config.languageFr}</option>
+                  <option value="de">${messages.config.languageDe}</option>
                 </select>
               </div>
               <div class="field-row">

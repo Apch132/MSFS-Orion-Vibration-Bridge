@@ -1,7 +1,8 @@
 import { en, type LocaleCode, type MessageTree } from './en'
 import { fr } from './fr'
+import { de } from './de'
 
-const catalogs: Record<LocaleCode, MessageTree> = { en, fr }
+const catalogs: Record<LocaleCode, MessageTree> = { en, fr, de }
 
 /** Detect OS / browser UI language. Fallback: English. */
 export function detectSystemLocale(
@@ -9,14 +10,16 @@ export function detectSystemLocale(
 ): LocaleCode {
   const tag = String(language || 'en').toLowerCase()
   if (tag === 'fr' || tag.startsWith('fr-')) return 'fr'
+  if (tag === 'de' || tag.startsWith('de-')) return 'de'
   return 'en'
 }
 
 export function normalizeLocale(value: unknown, fallback: LocaleCode = 'en'): LocaleCode {
-  if (value === 'fr' || value === 'en') return value
+  if (value === 'fr' || value === 'en' || value === 'de') return value
   if (typeof value === 'string') {
     const lower = value.toLowerCase()
     if (lower === 'fr' || lower.startsWith('fr-')) return 'fr'
+    if (lower === 'de' || lower.startsWith('de-')) return 'de'
     if (lower === 'en' || lower.startsWith('en-')) return 'en'
   }
   return fallback
@@ -35,4 +38,4 @@ export function formatMessage(template: string, vars: Record<string, string | nu
 }
 
 export type { LocaleCode, MessageTree }
-export { en, fr }
+export { en, fr, de }

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Tauri desktop launcher for WinWing MSFS Vibration Bridge preferences",
+  "description": "Tauri desktop launcher for WINCTRL MSFS Vibration Bridge preferences",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

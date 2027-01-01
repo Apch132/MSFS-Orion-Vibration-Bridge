@@ -1,6 +1,6 @@
 # Desktop launcher
 
-Tauri 2 + Vite + TypeScript shell for WinWing MSFS Vibration Bridge.
+Tauri 2 + Vite + TypeScript shell for WINCTRL MSFS Vibration Bridge.
 
 This package owns local preferences and Start/Stop against the shared bridge runtime via an embedded **bridge-host** sidecar. The webview never imports SimConnect or HID modules. The installed launcher does **not** require Node.js.
 
