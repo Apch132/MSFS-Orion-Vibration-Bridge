@@ -43,6 +43,37 @@ function createRig(initial = {}) {
 const peak = (samples, motor) => Math.max(...samples.map((s) => s[motor]))
 const shake = (g) => (t) => g * G * Math.sin(t / 25)
 
+describe('take-off thrust', () => {
+  const flying = { onGround: 0, groundSpeedKnots: 160, airspeedKnots: 160, engN1_1: 88, engN1_2: 88 }
+  const all = (s) => Object.values(s)
+
+  it('hums at 10 % in FLX and 20 % in TOGA on all grips, and ends in the climb detent', () => {
+    const run = createRig({ ...flying, thrustLeverAngle1: 25, thrustLeverAngle2: 25 })
+    run(10000)
+    const at = (angle) => run(3000, { thrustLeverAngle1: angle, thrustLeverAngle2: angle })
+    const near = (s, want) => all(s).every((v) => Math.abs(v - want) < 1)
+    const flex = at(35)
+    assert.ok(near(flex.at(-1), 25.5), JSON.stringify(flex.at(-1)))
+    assert.ok(flex.every((s, i) => i === 0 || Math.abs(s[LEFT] - flex[i - 1][LEFT]) < 2)) // no steps
+    assert.ok(near(at(45).at(-1), 51))
+    assert.ok(near(at(25).at(-1), 0))
+  })
+
+  it('follows the lever of each running engine', () => {
+    const run = createRig({ ...flying, thrustLeverAngle1: 45, thrustLeverAngle2: 0 })
+    const s = run(10000).at(-1)
+    assert.ok(s[LEFT] > 50 && s[RIGHT] < 1)
+    assert.ok(run(20000, { engCombustion1: 0 }).at(-1)[LEFT] < 1)
+  })
+
+  it('does not add to the engine rumble on the runway', () => {
+    const roll = { ...flying, onGround: 1, engPctMaxRpm1: 88, engPctMaxRpm2: 88 }
+    const plain = createRig(roll)(5000).at(-1)
+    const flex = createRig({ ...roll, thrustLeverAngle1: 35, thrustLeverAngle2: 35 })(5000).at(-1)
+    assert.ok(flex[LEFT] - plain[LEFT] < 20, `${plain[LEFT]} ${flex[LEFT]}`)
+  })
+})
+
 describe('reverse thrust', () => {
   const landing = { groundSpeedKnots: 90, engN1_1: 45, engN1_2: 45, engPctMaxRpm1: 45, engPctMaxRpm2: 45 }
 

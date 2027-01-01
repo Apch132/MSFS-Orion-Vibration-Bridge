@@ -118,6 +118,7 @@ Independent definition/request packs. Values stay `null` until a valid sample ar
 | contact_extra (18) | CONTACT POINT IS ON GROUND :3–24 | no tail strike cue |
 | weight_opt (19) | TOTAL WEIGHT | no extra soft-ground rumble |
 | engine_start (20) | GENERAL ENG STARTER :1–4 | no engine start cue |
+| thrust_lever (24) | L:INI_AUTOTHRUST_TLA :1–2 (iniBuilds Airbus) | no take-off thrust hum |
 | reverse_nozzle (21) | TURB ENG REVERSE NOZZLE PERCENT :1–4 | constant reverse rumble if the engaged flag is set |
 | pushback (22) | PUSHBACK ATTACHED | no pushback cue |
 | engine_failure (23) | ENG FAILED / ENG ON FIRE :1–4 | no engine failure cue |

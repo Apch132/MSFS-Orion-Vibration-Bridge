@@ -60,6 +60,7 @@ These use the sliders above. The left and right throttle grips stand for the lef
 |-----|--------|--------|
 | Reverse thrust | Reverse thrust | nozzle position × (0.3 → 1 from 20 to 45 % N1) × (0.4 → 1 from 30 to 80 kt); replaces the steady jet rumble of that engine; 40 % on the joystick |
 | Touchdown per wheel | Touchdown | main wheels: 0.4 + touchdown factor on their own grip, 25 % on the joystick; nose wheel: 0.6 + pitch rate / 4 °/s on the joystick, 20 % on the grips; 500 ms each. Without `GEAR IS ON GROUND` the common pulse stays |
+| Take-off thrust (iniBuilds Airbus) | Afterburner | 1/3 in the FLX/MCT detent, 2/3 in TOGA, so 10 % and 20 % of full strength; eases in and out within about 1 s; the joystick follows the higher engine. Not added to the engine rumble, the stronger one counts |
 | Runway bumps | Surface bumps | 0 → 0.5 from 0.015 to 0.12 g of quick vertical acceleration, from 40 kt up |
 | Pothole | G-force | the same 100 ms hit, 0.4 → 1 from 0.25 to 0.5 g, on pavement from 5 kt up |
 | Lifted wheel | Ground roll | roll and runway bumps drop to 30 % on the grip whose wheel is in the air |

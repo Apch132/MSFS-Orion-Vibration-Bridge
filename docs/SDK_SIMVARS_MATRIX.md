@@ -65,6 +65,7 @@ Groups register/request separately (`OPTIONAL_GROUPS`). One definition exception
 | contact_extra | 18 | `CONTACT POINT IS ON GROUND:3..24` | Bool | Anonymous; tail point learned at runtime | SIM_FRAME | yes | yes | no | new | tail strike | none | code+docs |
 | weight_opt | 19 | `TOTAL WEIGHT` | Pounds | N/A | SIM_FRAME | yes | yes | no | new | soft-ground rumble | none | code+docs |
 | engine_start | 20 | `GENERAL ENG STARTER:1–4` | Bool | 1–4 | SIM_FRAME | yes | yes | no | new | jet engine start cue | none | code+docs |
+| thrust_lever | 24 | `L:INI_AUTOTHRUST_TLA:1–2` | Number (degrees) | 1–2 | SIM_FRAME | yes | yes | no | new | take-off thrust hum | none | read live on the iniBuilds A350 |
 | reverse_nozzle | 21 | `TURB ENG REVERSE NOZZLE PERCENT:1–4` | Percent | 1–4 | SIM_FRAME | yes | yes | no | new | reverse thrust per engine | engaged flag | code+docs |
 | pushback | 22 | `PUSHBACK ATTACHED` | Bool | N/A | SIM_FRAME | yes | yes | no | new | pushback cue | none | code+docs |
 | engine_failure | 23 | `ENG FAILED:1–4`, `ENG ON FIRE:1–4` | Bool | 1–4 | SIM_FRAME | yes | yes | no | new | engine failure cue | none | code+docs |
