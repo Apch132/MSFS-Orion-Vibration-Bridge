@@ -358,6 +358,14 @@ describe('fires on the iniBuilds A350', () => {
     assert.ok(peak(run(2000, { engOnFireIni2: 0 }), RIGHT) < before + 1)
   })
 
+  it('takes a fire that is on in the first value to arrive as already burning', () => {
+    const run = createRig({ engOnFire1: 0, engOnFire2: 0, engOnFireIni1: null, engOnFireIni2: null })
+    const before = peak(run(2000), RIGHT)
+    assert.ok(peak(run(31000, { engOnFireIni2: 1 }), RIGHT) < before + 1)
+    run(2000, { engOnFireIni2: 0 })
+    assert.ok(peak(run(31000, { engOnFireIni2: 1 }), RIGHT) > before + 90)
+  })
+
   it('is one thud on all grips in the wheel well, and a light one in the APU', () => {
     for (const [sensor, from, to] of [['gearBayOnFireIni', 90, 130], ['apuOnFireIni', 25, 45]]) {
       const run = createRig({ [sensor]: 0 })
@@ -421,6 +429,16 @@ describe('speed limit of the iniBuilds A350', () => {
     run(3000, { indicatedAirspeedKnots: 339 })
     assert.ok(peak(run(2000), STICK) <= below + 1)
     assert.ok(peak(run(6000, { indicatedAirspeedKnots: 230, speedLimitKnots: 200 }), STICK) > below + 30)
+  })
+
+  it('does not remember an overspeed from the take-off roll', () => {
+    const climbAfter = (rollSpeed) => {
+      const run = createRig({ groundSpeedKnots: 170, airspeedKnots: 170, speedLimitKnots: 200 })
+      run(1000, { indicatedAirspeedKnots: rollSpeed })
+      // 2 kt over is within the margin, so nothing may start in the air either.
+      return run(9000, { onGround: 0, indicatedAirspeedKnots: 202 })
+    }
+    assert.deepEqual(climbAfter(206), climbAfter(190))
   })
 
   it('ignores a limit that is missing or not set yet', () => {
