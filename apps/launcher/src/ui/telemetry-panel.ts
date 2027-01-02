@@ -1,4 +1,4 @@
-import type { FlightEvent, TelemetryEngine, TelemetrySnapshot } from '../telemetry/types'
+import type { FlightEvent, HardwareSnapshot, TelemetryEngine, TelemetrySnapshot } from '../telemetry/types'
 import type { SmoothControls } from '../telemetry/interpolate'
 import type { MessageTree } from '../i18n'
 import { applyStickPipPosition } from './stick'
@@ -61,24 +61,61 @@ export function telemetryPanelHtml(messages: MessageTree): string {
 
       <div class="tele-card">
         <div class="tele-card-title" data-i18n="flight.controls">${t.controls}</div>
-        <div class="controls-viz" id="controls-viz" aria-hidden="true">
-          <div class="stick-box">
-            <div class="stick-cross"></div>
-            <div class="stick-pip" id="stick-pip"></div>
+
+        <div class="controls-source">
+          <div class="controls-source-head">
+            <span class="tele-k" data-i18n="flight.hardware">${t.hardware}</span>
+            <span class="tele-chip" id="hw-status">${t.hardwareUnavailable}</span>
           </div>
-          <div class="throttle-col" id="thr-col-l" data-engine="1">
-            <div class="throttle-track"><div class="throttle-fill" id="thr-l"></div></div>
-            <span class="tele-k" id="thr-label-l">1</span>
+          <div class="hardware-devices" id="hw-devices"></div>
+          <div class="controls-viz" id="hw-controls-viz" data-unavailable="true">
+            <div class="stick-box">
+              <div class="stick-cross"></div>
+              <div class="stick-pip" id="hw-stick-pip"></div>
+            </div>
+            <div class="throttle-col">
+              <div class="throttle-track"><div class="throttle-fill" id="hw-thr-x"></div></div>
+              <span class="tele-k" data-i18n="flight.hidAxisX">${t.hidAxisX}</span>
+            </div>
+            <div class="throttle-col">
+              <div class="throttle-track"><div class="throttle-fill" id="hw-thr-y"></div></div>
+              <span class="tele-k" data-i18n="flight.hidAxisY">${t.hidAxisY}</span>
+            </div>
+            <div class="hardware-readout">
+              <div><span class="tele-k" data-i18n="flight.hidAxisX">${t.hidAxisX}</span><span class="tele-v" id="hw-joy-x">—</span></div>
+              <div><span class="tele-k" data-i18n="flight.hidAxisY">${t.hidAxisY}</span><span class="tele-v" id="hw-joy-y">—</span></div>
+              <div><span class="tele-k">${t.hardwareThrottle} ${t.hidAxisX}</span><span class="tele-v" id="hw-thr-x-val">—</span></div>
+              <div><span class="tele-k">${t.hardwareThrottle} ${t.hidAxisY}</span><span class="tele-v" id="hw-thr-y-val">—</span></div>
+            </div>
           </div>
-          <div class="throttle-col" id="thr-col-r" data-engine="2">
-            <div class="throttle-track"><div class="throttle-fill" id="thr-r"></div></div>
-            <span class="tele-k" id="thr-label-r">2</span>
+          <div class="hardware-axes" id="hw-axes"></div>
+          <p class="wind-convention brand-sub" data-i18n="flight.hardwareMappingNote">${t.hardwareMappingNote}</p>
+        </div>
+
+        <div class="controls-source">
+          <div class="controls-source-head">
+            <span class="tele-k" data-i18n="flight.simulator">${t.simulator}</span>
+            <span class="tele-chip" id="sim-controls-status">${t.simulatorUnavailable}</span>
           </div>
-          <div class="rudder-brake">
-            <div class="rudder-track"><div class="rudder-pip" id="rudder-pip"></div></div>
-            <div class="brake-row">
-              <div class="brake-bar"><div id="brake-l"></div></div>
-              <div class="brake-bar"><div id="brake-r"></div></div>
+          <div class="controls-viz" id="controls-viz" data-unavailable="true" aria-hidden="true">
+            <div class="stick-box">
+              <div class="stick-cross"></div>
+              <div class="stick-pip" id="stick-pip"></div>
+            </div>
+            <div class="throttle-col" id="thr-col-l" data-engine="1">
+              <div class="throttle-track"><div class="throttle-fill" id="thr-l"></div></div>
+              <span class="tele-k" id="thr-label-l">1</span>
+            </div>
+            <div class="throttle-col" id="thr-col-r" data-engine="2">
+              <div class="throttle-track"><div class="throttle-fill" id="thr-r"></div></div>
+              <span class="tele-k" id="thr-label-r">2</span>
+            </div>
+            <div class="rudder-brake">
+              <div class="rudder-track"><div class="rudder-pip" id="rudder-pip"></div></div>
+              <div class="brake-row">
+                <div class="brake-bar"><div id="brake-l"></div></div>
+                <div class="brake-bar"><div id="brake-r"></div></div>
+              </div>
             </div>
           </div>
         </div>
@@ -134,6 +171,19 @@ export type TelemetryPanelRefs = {
   brakeL: HTMLElement
   brakeR: HTMLElement
   reverseStick: HTMLInputElement
+  controlsViz: HTMLElement
+  simControlsStatus: HTMLElement
+  hwStatus: HTMLElement
+  hwDevices: HTMLElement
+  hwViz: HTMLElement
+  hwStickPip: HTMLElement
+  hwThrX: HTMLElement
+  hwThrY: HTMLElement
+  hwJoyX: HTMLElement
+  hwJoyY: HTMLElement
+  hwThrXVal: HTMLElement
+  hwThrYVal: HTMLElement
+  hwAxes: HTMLElement
   engineGauges: HTMLElement
   timeline: HTMLOListElement
 }
@@ -171,6 +221,19 @@ export function bindTelemetryPanel(root: ParentNode): TelemetryPanelRefs {
     brakeL: root.querySelector('#brake-l') as HTMLElement,
     brakeR: root.querySelector('#brake-r') as HTMLElement,
     reverseStick: root.querySelector('#reverse-stick-y') as HTMLInputElement,
+    controlsViz: root.querySelector('#controls-viz') as HTMLElement,
+    simControlsStatus: root.querySelector('#sim-controls-status') as HTMLElement,
+    hwStatus: root.querySelector('#hw-status') as HTMLElement,
+    hwDevices: root.querySelector('#hw-devices') as HTMLElement,
+    hwViz: root.querySelector('#hw-controls-viz') as HTMLElement,
+    hwStickPip: root.querySelector('#hw-stick-pip') as HTMLElement,
+    hwThrX: root.querySelector('#hw-thr-x') as HTMLElement,
+    hwThrY: root.querySelector('#hw-thr-y') as HTMLElement,
+    hwJoyX: root.querySelector('#hw-joy-x') as HTMLElement,
+    hwJoyY: root.querySelector('#hw-joy-y') as HTMLElement,
+    hwThrXVal: root.querySelector('#hw-thr-x-val') as HTMLElement,
+    hwThrYVal: root.querySelector('#hw-thr-y-val') as HTMLElement,
+    hwAxes: root.querySelector('#hw-axes') as HTMLElement,
     engineGauges: root.querySelector('#engine-gauges') as HTMLElement,
     timeline: root.querySelector('#event-timeline') as HTMLOListElement,
   }
@@ -327,12 +390,41 @@ export function renderTelemetryCards(
   renderEngineGauges(refs.engineGauges, snap.engines, engineCount, connected, messages)
 }
 
+function formatAxis(value: number | null): string {
+  if (value == null || !Number.isFinite(value)) return '—'
+  return value.toFixed(2)
+}
+
+function setUnavailableViz(viz: HTMLElement, unavailable: boolean): void {
+  viz.dataset.unavailable = unavailable ? 'true' : 'false'
+}
+
 export function renderControls(
   refs: TelemetryPanelRefs,
   controls: SmoothControls,
   engineCount = 2,
   reverseStickY = false,
+  available = true,
+  messages?: MessageTree,
 ): void {
+  refs.simControlsStatus.textContent = available
+    ? (messages?.flight.simulatorLive ?? 'Simulator')
+    : (messages?.flight.simulatorUnavailable ?? 'Simulator data unavailable')
+  refs.simControlsStatus.dataset.state = available ? 'connected' : 'disconnected'
+  setUnavailableViz(refs.controlsViz, !available)
+
+  if (!available) {
+    refs.stickPip.hidden = true
+    refs.thrL.style.height = '0%'
+    refs.thrR.style.height = '0%'
+    refs.rudderPip.hidden = true
+    refs.brakeL.style.width = '0%'
+    refs.brakeR.style.width = '0%'
+    return
+  }
+
+  refs.stickPip.hidden = false
+  refs.rudderPip.hidden = false
   applyStickPipPosition(refs.stickPip, controls, { reverseStickY })
 
   const l = Math.min(1, Math.max(0, controls.leftThrottle))
@@ -354,6 +446,62 @@ export function renderControls(
 
   refs.brakeL.style.width = `${Math.min(1, Math.max(0, controls.brakesLeft)) * 100}%`
   refs.brakeR.style.width = `${Math.min(1, Math.max(0, controls.brakesRight)) * 100}%`
+}
+
+export function renderHardwareControls(
+  refs: TelemetryPanelRefs,
+  hardware: HardwareSnapshot,
+  reverseStickY = false,
+  messages: MessageTree,
+): void {
+  const joystickLive = Boolean(hardware.joystick.available && hardware.joystick.x != null && hardware.joystick.y != null)
+  const throttleLive = Boolean(hardware.throttle.available)
+  const live = joystickLive || throttleLive
+  refs.hwStatus.textContent = live
+    ? messages.flight.hardwareLive
+    : hardware.devices.some((device) => device.connected)
+      ? messages.flight.hardwareStale
+      : messages.flight.hardwareUnavailable
+  refs.hwStatus.dataset.state = live ? 'connected' : 'disconnected'
+  setUnavailableViz(refs.hwViz, !live)
+
+  refs.hwDevices.innerHTML = hardware.devices.map((device) => {
+    const state = device.available
+      ? messages.flight.hardwareLive
+      : device.connected
+        ? messages.flight.hardwareStale
+        : messages.hid.disconnected
+    return `<div class="hardware-device" data-connected="${device.connected ? 'true' : 'false'}">
+      <span class="tele-k">${device.name}</span>
+      <span class="tele-v">${state}</span>
+    </div>`
+  }).join('')
+
+  refs.hwJoyX.textContent = joystickLive ? formatAxis(hardware.joystick.x) : '—'
+  refs.hwJoyY.textContent = joystickLive ? formatAxis(hardware.joystick.y) : '—'
+  refs.hwThrXVal.textContent = hardware.throttle.x == null ? '—' : formatAxis(hardware.throttle.x)
+  refs.hwThrYVal.textContent = hardware.throttle.y == null ? '—' : formatAxis(hardware.throttle.y)
+
+  if (joystickLive) {
+    refs.hwStickPip.hidden = false
+    applyStickPipPosition(refs.hwStickPip, {
+      stickX: hardware.joystick.x as number,
+      stickY: hardware.joystick.y as number,
+    }, { reverseStickY })
+  } else {
+    refs.hwStickPip.hidden = true
+  }
+
+  refs.hwThrX.style.height = hardware.throttle.x == null ? '0%' : `${Math.min(1, Math.max(0, hardware.throttle.x)) * 100}%`
+  refs.hwThrY.style.height = hardware.throttle.y == null ? '0%' : `${Math.min(1, Math.max(0, hardware.throttle.y)) * 100}%`
+
+  const extra = (hardware.throttle.axes || [])
+    .filter((axis) => axis.name !== 'X' && axis.name !== 'Y' && axis.normalized != null)
+    .map((axis) => `<div><span class="tele-k">${messages.flight.hardwareThrottle} ${axis.name}</span><span class="tele-v">${formatAxis(axis.normalized)}</span></div>`)
+  const joyExtra = (hardware.devices.find((device) => device.id === 'joystick')?.axes || [])
+    .filter((axis) => axis.name !== 'X' && axis.name !== 'Y' && axis.normalized != null)
+    .map((axis) => `<div><span class="tele-k">${messages.flight.hardwareJoystick} ${axis.name}</span><span class="tele-v">${formatAxis(axis.normalized)}</span></div>`)
+  refs.hwAxes.innerHTML = [...joyExtra, ...extra].join('')
 }
 
 const MAX_EVENTS = 12

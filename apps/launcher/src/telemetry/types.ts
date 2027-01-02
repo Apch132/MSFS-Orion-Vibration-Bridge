@@ -15,6 +15,47 @@ export type TelemetryEngine = {
   combustion: boolean
 }
 
+export type HardwareAxis = {
+  usage: number
+  name: string
+  raw: number
+  logicalMin: number
+  logicalMax: number
+  valid: boolean
+  normalized: number | null
+}
+
+export type HardwareDeviceState = {
+  id: 'joystick' | 'throttle'
+  name: string
+  pid: number
+  connected: boolean
+  available: boolean
+  stale: boolean
+  axes: HardwareAxis[]
+}
+
+export type HardwareSnapshot = {
+  source: 'hid'
+  available: boolean
+  stale: boolean
+  updatedAt: number
+  devices: HardwareDeviceState[]
+  joystick: {
+    connected: boolean
+    available: boolean
+    x: number | null
+    y: number | null
+  }
+  throttle: {
+    connected: boolean
+    available: boolean
+    x: number | null
+    y: number | null
+    axes: HardwareAxis[]
+  }
+}
+
 export type TelemetrySnapshot = {
   schemaVersion: number
   timestamp: number
@@ -69,6 +110,7 @@ export type TelemetrySnapshot = {
     brakesLeft: number
     brakesRight: number
   }
+  hardware: HardwareSnapshot
   engines: TelemetryEngine[]
   /** Current strength per grip and per effect, 0..100. */
   haptics: {
@@ -99,6 +141,21 @@ export const FLIGHT_EVENT_LABELS: Record<FlightEventKind, string> = {
   mach_1: 'Mach 1',
   landing: 'Landing',
   touchdown: 'Touchdown',
+}
+
+export function createEmptyHardware(): HardwareSnapshot {
+  return {
+    source: 'hid',
+    available: false,
+    stale: true,
+    updatedAt: 0,
+    devices: [
+      { id: 'throttle', name: 'Throttle Base II', pid: 0xbd64, connected: false, available: false, stale: true, axes: [] },
+      { id: 'joystick', name: 'Joystick Base 2', pid: 0xbea8, connected: false, available: false, stale: true, axes: [] },
+    ],
+    joystick: { connected: false, available: false, x: null, y: null },
+    throttle: { connected: false, available: false, x: null, y: null, axes: [] },
+  }
 }
 
 export function createEmptyTelemetry(): TelemetrySnapshot {
@@ -154,6 +211,7 @@ export function createEmptyTelemetry(): TelemetrySnapshot {
       brakesLeft: 0,
       brakesRight: 0,
     },
+    hardware: createEmptyHardware(),
     engines: [],
     haptics: { throttleLeft: 0, throttleRight: 0, joystick: 0, effects: {} },
   }
@@ -253,6 +311,7 @@ export function asTelemetrySnapshot(value: unknown): TelemetrySnapshot | null {
       brakesLeft: finite(controls.brakesLeft, 0),
       brakesRight: finite(controls.brakesRight, 0),
     },
+    hardware: asHardwareSnapshot(raw.hardware),
     engines: Array.isArray(raw.engines)
       ? raw.engines.map((eng, idx) => {
           const e = (eng && typeof eng === 'object' ? eng : {}) as Record<string, unknown>
@@ -267,6 +326,82 @@ export function asTelemetrySnapshot(value: unknown): TelemetrySnapshot | null {
         })
       : [],
     haptics: normalizeHaptics(raw.haptics),
+  }
+}
+
+function nullableNumber(value: unknown): number | null {
+  if (value == null) return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
+
+function asHardwareAxis(value: unknown): HardwareAxis | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as Record<string, unknown>
+  if (typeof raw.name !== 'string') return null
+  return {
+    usage: Math.round(finite(raw.usage, 0)),
+    name: raw.name,
+    raw: finite(raw.raw, 0),
+    logicalMin: finite(raw.logicalMin, 0),
+    logicalMax: finite(raw.logicalMax, 0),
+    valid: raw.valid !== false,
+    normalized: nullableNumber(raw.normalized),
+  }
+}
+
+function asHardwareDevice(value: unknown, fallback: HardwareDeviceState): HardwareDeviceState {
+  if (!value || typeof value !== 'object') return fallback
+  const raw = value as Record<string, unknown>
+  const id = raw.id === 'joystick' || raw.id === 'throttle' ? raw.id : fallback.id
+  return {
+    id,
+    name: typeof raw.name === 'string' ? raw.name : fallback.name,
+    pid: Math.round(finite(raw.pid, fallback.pid)),
+    connected: Boolean(raw.connected),
+    available: Boolean(raw.available),
+    stale: raw.stale !== false,
+    axes: Array.isArray(raw.axes)
+      ? raw.axes.map(asHardwareAxis).filter((axis): axis is HardwareAxis => axis != null)
+      : [],
+  }
+}
+
+function asHardwareSnapshot(value: unknown): HardwareSnapshot {
+  const empty = createEmptyHardware()
+  if (!value || typeof value !== 'object') return empty
+  const raw = value as Record<string, unknown>
+  const joystick = (raw.joystick && typeof raw.joystick === 'object' ? raw.joystick : {}) as Record<string, unknown>
+  const throttle = (raw.throttle && typeof raw.throttle === 'object' ? raw.throttle : {}) as Record<string, unknown>
+  const devices = Array.isArray(raw.devices)
+    ? empty.devices.map((fallback) => asHardwareDevice(
+      raw.devices && Array.isArray(raw.devices)
+        ? raw.devices.find((item) => item && typeof item === 'object' && (item as HardwareDeviceState).id === fallback.id)
+        : null,
+      fallback,
+    ))
+    : empty.devices
+  return {
+    source: 'hid',
+    available: Boolean(raw.available),
+    stale: raw.stale !== false,
+    updatedAt: finite(raw.updatedAt, 0),
+    devices,
+    joystick: {
+      connected: Boolean(joystick.connected),
+      available: Boolean(joystick.available),
+      x: nullableNumber(joystick.x),
+      y: nullableNumber(joystick.y),
+    },
+    throttle: {
+      connected: Boolean(throttle.connected),
+      available: Boolean(throttle.available),
+      x: nullableNumber(throttle.x),
+      y: nullableNumber(throttle.y),
+      axes: Array.isArray(throttle.axes)
+        ? throttle.axes.map(asHardwareAxis).filter((axis): axis is HardwareAxis => axis != null)
+        : [],
+    },
   }
 }
 

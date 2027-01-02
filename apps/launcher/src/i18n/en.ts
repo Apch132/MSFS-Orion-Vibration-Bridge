@@ -121,6 +121,18 @@ export type MessageTree = {
     flightData: string
     aircraftState: string
     controls: string
+    hardware: string
+    simulator: string
+    hardwareLive: string
+    hardwareUnavailable: string
+    hardwareStale: string
+    simulatorLive: string
+    simulatorUnavailable: string
+    hardwareJoystick: string
+    hardwareThrottle: string
+    hidAxisX: string
+    hidAxisY: string
+    hardwareMappingNote: string
     enginesCard: string
     events: string
     phase: string
@@ -290,6 +302,19 @@ export const en: MessageTree = {
     flightData: 'Flight Data',
     aircraftState: 'Aircraft State',
     controls: 'Controls',
+    hardware: 'Hardware',
+    simulator: 'Simulator',
+    hardwareLive: 'Hardware live',
+    hardwareUnavailable: 'Hardware unavailable',
+    hardwareStale: 'Hardware data stale',
+    simulatorLive: 'Simulator live',
+    simulatorUnavailable: 'Simulator data unavailable',
+    hardwareJoystick: 'Joystick',
+    hardwareThrottle: 'Throttle',
+    hidAxisX: 'HID X',
+    hidAxisY: 'HID Y',
+    hardwareMappingNote:
+      'Hardware values are physical USB axes identified from the device HID descriptor. Throttle HID X/Y are shown as reported; left/right lever assignment is confirmed only after a live hardware check.',
     enginesCard: 'Engines',
     events: 'Flight Events',
     phase: 'Phase',

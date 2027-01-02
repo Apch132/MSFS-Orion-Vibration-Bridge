@@ -947,12 +947,48 @@ select {
   color: var(--text);
 }
 
+.controls-source {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.controls-source-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hardware-devices,
+.hardware-axes,
+.hardware-readout {
+  display: grid;
+  gap: 4px;
+}
+
+.hardware-device,
+.hardware-readout > div,
+.hardware-axes > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .controls-viz {
   display: grid;
   grid-template-columns: 72px 28px 28px 1fr;
   gap: 10px;
   align-items: end;
   min-height: 88px;
+}
+
+.controls-viz[data-unavailable='true'] .stick-pip,
+.controls-viz[data-unavailable='true'] .rudder-pip,
+.controls-viz[data-unavailable='true'] .throttle-fill,
+.controls-viz[data-unavailable='true'] .brake-bar > div {
+  visibility: hidden;
 }
 
 .stick-box {
