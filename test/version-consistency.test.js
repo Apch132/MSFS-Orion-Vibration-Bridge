@@ -22,9 +22,9 @@ describe('active version references', () => {
     assert.equal(readJson('apps/launcher/package-lock.json').version, TARGET)
     assert.equal(readJson('apps/launcher/src-tauri/tauri.conf.json').version, TARGET)
     const cargo = fs.readFileSync(path.join(ROOT, 'apps/launcher/src-tauri/Cargo.toml'), 'utf8')
-    assert.match(cargo, /^version = "1\.2\.1"$/m)
+    assert.match(cargo, /^version = "1\.2\.1"\r?$/m)
     const lock = fs.readFileSync(path.join(ROOT, 'apps/launcher/src-tauri/Cargo.lock'), 'utf8')
-    assert.match(lock, /name = "winwing-vibration-launcher"\nversion = "1.2.1"/)
+    assert.match(lock, /name = "winwing-vibration-launcher"\r?\nversion = "1.2.1"/)
     assert.equal(APP_VERSION, TARGET)
   })
 
