@@ -34,6 +34,7 @@ import {
   appendFlightEvent,
   bindTelemetryPanel,
   renderControls,
+  bindHardwareAssignment,
   renderHardwareControls,
   renderTelemetryCards,
   resetFlightEvents,
@@ -675,12 +676,12 @@ export async function mountApp(
         simulatorLive,
         messages,
       )
-      renderHardwareControls(tele, target.hardware, prefs.appearance.reverseStickY, messages)
+      renderHardwareControls(tele, target.hardware, prefs.appearance.reverseStickY, messages, prefs.hardwareAssignment)
       const active = target.connection.simconnect === 'connected'
       drawHud(hud, smoothFlight, active, Boolean(target.stale), messages, prefs.appearance.theme)
     } else {
       renderControls(tele, smoothControls, engineCount, prefs.appearance.reverseStickY, false, messages)
-      renderHardwareControls(tele, createEmptyHardware(), prefs.appearance.reverseStickY, messages)
+      renderHardwareControls(tele, createEmptyHardware(), prefs.appearance.reverseStickY, messages, prefs.hardwareAssignment)
       drawHud(hud, smoothFlight, false, false, messages, prefs.appearance.theme)
     }
     raf = requestAnimationFrame(tick)
@@ -701,6 +702,9 @@ export async function mountApp(
   }
 
   function wireDom(): void {
+    bindHardwareAssignment(tele, (hardwareAssignment) => {
+      controller.updatePreferences((current) => ({ ...current, hardwareAssignment }))
+    })
     layout = root.querySelector('#layout') as HTMLElement
     panelsEmpty = root.querySelector('#panels-empty') as HTMLElement
     panelConfig = root.querySelector('#panel-config') as HTMLElement
@@ -1036,6 +1040,11 @@ export async function mountApp(
   wireDom()
   syncPanelCollapse()
   syncChrome(prefs)
+  if (bridge?.isAvailable()) {
+    void bridge.setHardwareAssignment(prefs.hardwareAssignment).catch((err) => {
+      console.error('[launcher] hardware assignment failed:', err)
+    })
+  }
   setSaveStatus(controller.getSaveStatus())
   document.documentElement.lang = prefs.appearance.locale
   if (targetTelemetry) {
@@ -1065,6 +1074,9 @@ export async function mountApp(
     if (bridge?.isAvailable()) {
       void bridge.updatePreferences(next).catch((err) => {
         console.error('[launcher] bridge updatePreferences failed:', err)
+      })
+      void bridge.setHardwareAssignment(next.hardwareAssignment).catch((err) => {
+        console.error('[launcher] hardware assignment failed:', err)
       })
     }
   })

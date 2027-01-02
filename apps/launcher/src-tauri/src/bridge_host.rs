@@ -500,6 +500,23 @@ pub fn bridge_test_device(
 }
 
 #[tauri::command]
+pub fn bridge_set_hardware_assignment(
+  app: AppHandle,
+  state: State<'_, Arc<BridgeHost>>,
+  assignment: Value,
+) -> Result<(), String> {
+  ensure_host(&app, &state)?;
+  write_cmd(
+    state.as_ref(),
+    json!({
+      "cmd": "setHardwareAssignment",
+      "protocolVersion": PROTOCOL_VERSION,
+      "assignment": assignment
+    }),
+  )
+}
+
+#[tauri::command]
 pub fn bridge_get_state(app: AppHandle, state: State<'_, Arc<BridgeHost>>) -> Result<(), String> {
   ensure_host(&app, &state)?;
   write_cmd(

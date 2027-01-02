@@ -9,6 +9,8 @@ import {
   EFFECT_KEYS,
   type ActiveProfile,
   type EffectSettings,
+  type HardwareAssignment,
+  type HardwareAxisAssignment,
   type LauncherPreferences,
   type ThemePreference,
   type VibrationProfile,
@@ -100,6 +102,42 @@ function normalizeActiveProfile(value: unknown, fallback: ActiveProfile): Active
   return fallback
 }
 
+const HARDWARE_ASSIGNMENT_KEYS: Array<keyof HardwareAssignment> = [
+  'roll',
+  'pitch',
+  'yaw',
+  'throttle',
+  'throttleLeft',
+  'throttleRight',
+]
+
+function normalizeAxisAssignment(value: unknown): HardwareAxisAssignment | null {
+  if (!isPlainObject(value) || typeof value.deviceId !== 'string') return null
+  const deviceId = value.deviceId.trim()
+  const usagePage = Number(value.usagePage)
+  const usage = Number(value.usage)
+  const index = Number(value.index)
+  if (!deviceId || !Number.isInteger(usagePage) || !Number.isInteger(usage)) return null
+  return {
+    deviceId,
+    usagePage,
+    usage,
+    index: Number.isInteger(index) && index >= 0 ? index : 0,
+    invert: value.invert === true,
+  }
+}
+
+function normalizeHardwareAssignment(value: unknown, fallback: HardwareAssignment): HardwareAssignment {
+  const src = isPlainObject(value) ? value : {}
+  const out = { ...fallback }
+  for (const key of HARDWARE_ASSIGNMENT_KEYS) {
+    out[key] = Object.prototype.hasOwnProperty.call(src, key)
+      ? normalizeAxisAssignment(src[key])
+      : fallback[key]
+  }
+  return out
+}
+
 function clampConfigWidth(value: unknown, fallback: number): number {
   const n = typeof value === 'number' ? value : Number(value)
   if (!Number.isFinite(n)) return fallback
@@ -139,6 +177,7 @@ export function validateAndMigratePreferences(raw: unknown): LauncherPreferences
   const migrated: LauncherPreferences = {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     autoStart: asBoolean(obj.autoStart, defaults.autoStart),
+    hardwareAssignment: normalizeHardwareAssignment(obj.hardwareAssignment, defaults.hardwareAssignment),
     activeProfile: normalizeActiveProfile(obj.activeProfile, defaults.activeProfile),
     profiles: {
       aircraft: normalizeDeviceProfiles(profilesRaw.aircraft, defaults.profiles.aircraft),

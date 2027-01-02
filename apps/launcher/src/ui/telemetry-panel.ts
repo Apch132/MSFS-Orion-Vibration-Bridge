@@ -1,4 +1,12 @@
-import type { FlightEvent, HardwareSnapshot, TelemetryEngine, TelemetrySnapshot } from '../telemetry/types'
+import type {
+  FlightEvent,
+  HardwareRoleKey,
+  HardwareSnapshot,
+  TelemetryEngine,
+  TelemetrySnapshot,
+} from '../telemetry/types'
+import { HARDWARE_ROLE_KEYS } from '../telemetry/types'
+import type { HardwareAssignment } from '../preferences/types'
 import type { SmoothControls } from '../telemetry/interpolate'
 import type { MessageTree } from '../i18n'
 import { applyStickPipPosition } from './stick'
@@ -75,20 +83,25 @@ export function telemetryPanelHtml(messages: MessageTree): string {
             </div>
             <div class="throttle-col">
               <div class="throttle-track"><div class="throttle-fill" id="hw-thr-x"></div></div>
-              <span class="tele-k" data-i18n="flight.hidAxisX">${t.hidAxisX}</span>
+              <span class="tele-k" id="hw-thr-x-label" data-i18n="flight.hardwareThrottle">${t.hardwareThrottle}</span>
             </div>
-            <div class="throttle-col">
+            <div class="throttle-col" id="hw-thr-y-col">
               <div class="throttle-track"><div class="throttle-fill" id="hw-thr-y"></div></div>
-              <span class="tele-k" data-i18n="flight.hidAxisY">${t.hidAxisY}</span>
+              <span class="tele-k" id="hw-thr-y-label" data-i18n="flight.hardwareThrottleRight">${t.hardwareThrottleRight}</span>
+            </div>
+            <div class="rudder-brake">
+              <div class="rudder-track"><div class="rudder-pip" id="hw-rudder-pip"></div></div>
             </div>
             <div class="hardware-readout">
-              <div><span class="tele-k" data-i18n="flight.hidAxisX">${t.hidAxisX}</span><span class="tele-v" id="hw-joy-x">—</span></div>
-              <div><span class="tele-k" data-i18n="flight.hidAxisY">${t.hidAxisY}</span><span class="tele-v" id="hw-joy-y">—</span></div>
-              <div><span class="tele-k">${t.hardwareThrottle} ${t.hidAxisX}</span><span class="tele-v" id="hw-thr-x-val">—</span></div>
-              <div><span class="tele-k">${t.hardwareThrottle} ${t.hidAxisY}</span><span class="tele-v" id="hw-thr-y-val">—</span></div>
+              <div><span class="tele-k" data-i18n="flight.hardwareRoll">${t.hardwareRoll}</span><span class="tele-v" id="hw-joy-x">—</span></div>
+              <div><span class="tele-k" data-i18n="flight.hardwarePitch">${t.hardwarePitch}</span><span class="tele-v" id="hw-joy-y">—</span></div>
+              <div><span class="tele-k" data-i18n="flight.hardwareYaw">${t.hardwareYaw}</span><span class="tele-v" id="hw-yaw-val">—</span></div>
+              <div><span class="tele-k" data-i18n="flight.hardwareThrottle">${t.hardwareThrottle}</span><span class="tele-v" id="hw-thr-x-val">—</span></div>
+              <div><span class="tele-k" data-i18n="flight.hardwareThrottleRight">${t.hardwareThrottleRight}</span><span class="tele-v" id="hw-thr-y-val">—</span></div>
             </div>
           </div>
           <div class="hardware-axes" id="hw-axes"></div>
+          <div class="hardware-assign" id="hw-assign"></div>
           <p class="wind-convention brand-sub" data-i18n="flight.hardwareMappingNote">${t.hardwareMappingNote}</p>
         </div>
 
@@ -183,7 +196,12 @@ export type TelemetryPanelRefs = {
   hwJoyY: HTMLElement
   hwThrXVal: HTMLElement
   hwThrYVal: HTMLElement
+  hwThrYCol: HTMLElement
+  hwThrXLabel: HTMLElement
+  hwYawVal: HTMLElement
+  hwRudderPip: HTMLElement
   hwAxes: HTMLElement
+  hwAssign: HTMLElement
   engineGauges: HTMLElement
   timeline: HTMLOListElement
 }
@@ -233,7 +251,12 @@ export function bindTelemetryPanel(root: ParentNode): TelemetryPanelRefs {
     hwJoyY: root.querySelector('#hw-joy-y') as HTMLElement,
     hwThrXVal: root.querySelector('#hw-thr-x-val') as HTMLElement,
     hwThrYVal: root.querySelector('#hw-thr-y-val') as HTMLElement,
+    hwThrYCol: root.querySelector('#hw-thr-y-col') as HTMLElement,
+    hwThrXLabel: root.querySelector('#hw-thr-x-label') as HTMLElement,
+    hwYawVal: root.querySelector('#hw-yaw-val') as HTMLElement,
+    hwRudderPip: root.querySelector('#hw-rudder-pip') as HTMLElement,
     hwAxes: root.querySelector('#hw-axes') as HTMLElement,
+    hwAssign: root.querySelector('#hw-assign') as HTMLElement,
     engineGauges: root.querySelector('#engine-gauges') as HTMLElement,
     timeline: root.querySelector('#event-timeline') as HTMLOListElement,
   }
@@ -448,15 +471,88 @@ export function renderControls(
   refs.brakeR.style.width = `${Math.min(1, Math.max(0, controls.brakesRight)) * 100}%`
 }
 
+const ROLE_LABEL: Record<HardwareRoleKey, keyof MessageTree['flight']> = {
+  roll: 'hardwareRoll',
+  pitch: 'hardwarePitch',
+  yaw: 'hardwareYaw',
+  throttle: 'hardwareThrottle',
+  throttleLeft: 'hardwareThrottleLeft',
+  throttleRight: 'hardwareThrottleRight',
+}
+
+function axisOptionValue(deviceId: string, usagePage: number, usage: number, index: number): string {
+  return `${deviceId}|${usagePage}|${usage}|${index}`
+}
+
+function assignmentSignature(hardware: HardwareSnapshot, assignment: HardwareAssignment): string {
+  const devices = hardware.devices.map((device) => (
+    `${device.id}:${device.axes.map((axis) => `${axis.usagePage}.${axis.usage}.${axis.index}`).join(',')}`
+  )).join(';')
+  const assigned = HARDWARE_ROLE_KEYS.map((role) => {
+    const item = assignment[role]
+    return item ? axisOptionValue(item.deviceId, item.usagePage, item.usage, item.index) + (item.invert ? ':1' : ':0') : ''
+  }).join(';')
+  return `${devices}|${assigned}`
+}
+
+export function bindHardwareAssignment(
+  refs: TelemetryPanelRefs,
+  onChange: (assignment: HardwareAssignment) => void,
+): void {
+  refs.hwAssign.addEventListener('change', (event) => {
+    const target = event.target
+    if (!(target instanceof HTMLSelectElement) && !(target instanceof HTMLInputElement)) return
+    const next: HardwareAssignment = {
+      roll: null,
+      pitch: null,
+      yaw: null,
+      throttle: null,
+      throttleLeft: null,
+      throttleRight: null,
+    }
+    for (const role of HARDWARE_ROLE_KEYS) {
+      const select = refs.hwAssign.querySelector(`select[data-role="${role}"]`) as HTMLSelectElement | null
+      const invert = refs.hwAssign.querySelector(`input[data-role="${role}"]`) as HTMLInputElement | null
+      if (!select || !select.value) {
+        next[role] = null
+        continue
+      }
+      const [deviceId, usagePage, usage, index] = select.value.split('|')
+      next[role] = {
+        deviceId,
+        usagePage: Number(usagePage),
+        usage: Number(usage),
+        index: Number(index) || 0,
+        invert: Boolean(invert?.checked),
+      }
+    }
+    onChange(next)
+  })
+}
+
 export function renderHardwareControls(
   refs: TelemetryPanelRefs,
   hardware: HardwareSnapshot,
   reverseStickY = false,
   messages: MessageTree,
+  assignment: HardwareAssignment = {
+    roll: null,
+    pitch: null,
+    yaw: null,
+    throttle: null,
+    throttleLeft: null,
+    throttleRight: null,
+  },
 ): void {
-  const joystickLive = Boolean(hardware.joystick.available && hardware.joystick.x != null && hardware.joystick.y != null)
-  const throttleLive = Boolean(hardware.throttle.available)
-  const live = joystickLive || throttleLive
+  const roll = hardware.roles.roll.value
+  const pitch = hardware.roles.pitch.value
+  const yaw = hardware.roles.yaw.value
+  const singleThrottle = hardware.roles.throttle.value
+  const leftThrottle = hardware.roles.throttleLeft.value
+  const rightThrottle = hardware.roles.throttleRight.value
+  const dual = leftThrottle != null || rightThrottle != null
+  const stickLive = roll != null && pitch != null
+  const live = hardware.devices.some((device) => device.available)
   refs.hwStatus.textContent = live
     ? messages.flight.hardwareLive
     : hardware.devices.some((device) => device.connected)
@@ -465,43 +561,97 @@ export function renderHardwareControls(
   refs.hwStatus.dataset.state = live ? 'connected' : 'disconnected'
   setUnavailableViz(refs.hwViz, !live)
 
-  refs.hwDevices.innerHTML = hardware.devices.map((device) => {
-    const state = device.available
-      ? messages.flight.hardwareLive
-      : device.connected
-        ? messages.flight.hardwareStale
-        : messages.hid.disconnected
-    return `<div class="hardware-device" data-connected="${device.connected ? 'true' : 'false'}">
-      <span class="tele-k">${device.name}</span>
-      <span class="tele-v">${state}</span>
-    </div>`
-  }).join('')
+  const deviceSignature = hardware.devices.map((device) => `${device.id}:${device.available}:${device.stale}:${device.connected}`).join('|')
+  if (refs.hwDevices.dataset.signature !== deviceSignature) {
+    refs.hwDevices.dataset.signature = deviceSignature
+    refs.hwDevices.innerHTML = hardware.devices.length
+      ? hardware.devices.map((device) => {
+        const state = device.available
+          ? messages.flight.hardwareLive
+          : device.connected
+            ? messages.flight.hardwareStale
+            : messages.hid.disconnected
+        const vid = device.vendorId.toString(16).toUpperCase().padStart(4, '0')
+        const pid = device.productId.toString(16).toUpperCase().padStart(4, '0')
+        return `<div class="hardware-device" data-connected="${device.connected ? 'true' : 'false'}">
+          <span class="tele-k">${device.name} (${vid}:${pid})</span>
+          <span class="tele-v">${state}</span>
+        </div>`
+      }).join('')
+      : `<div class="hardware-device" data-connected="false"><span class="tele-k">${messages.flight.hardwareUnavailable}</span><span class="tele-v">—</span></div>`
+  }
 
-  refs.hwJoyX.textContent = joystickLive ? formatAxis(hardware.joystick.x) : '—'
-  refs.hwJoyY.textContent = joystickLive ? formatAxis(hardware.joystick.y) : '—'
-  refs.hwThrXVal.textContent = hardware.throttle.x == null ? '—' : formatAxis(hardware.throttle.x)
-  refs.hwThrYVal.textContent = hardware.throttle.y == null ? '—' : formatAxis(hardware.throttle.y)
+  refs.hwJoyX.textContent = roll == null ? '—' : formatAxis(roll)
+  refs.hwJoyY.textContent = pitch == null ? '—' : formatAxis(pitch)
+  refs.hwYawVal.textContent = yaw == null ? '—' : formatAxis(yaw)
+  const shownLeft = dual ? leftThrottle : singleThrottle
+  refs.hwThrXVal.textContent = shownLeft == null ? '—' : formatAxis(shownLeft)
+  refs.hwThrYVal.textContent = dual ? (rightThrottle == null ? '—' : formatAxis(rightThrottle)) : '—'
+  refs.hwThrYCol.hidden = !dual
+  refs.hwThrXLabel.textContent = dual ? messages.flight.hardwareThrottleLeft : messages.flight.hardwareThrottle
 
-  if (joystickLive) {
+  if (stickLive) {
     refs.hwStickPip.hidden = false
     applyStickPipPosition(refs.hwStickPip, {
-      stickX: hardware.joystick.x as number,
-      stickY: hardware.joystick.y as number,
+      stickX: roll as number,
+      stickY: pitch as number,
     }, { reverseStickY })
   } else {
     refs.hwStickPip.hidden = true
   }
 
-  refs.hwThrX.style.height = hardware.throttle.x == null ? '0%' : `${Math.min(1, Math.max(0, hardware.throttle.x)) * 100}%`
-  refs.hwThrY.style.height = hardware.throttle.y == null ? '0%' : `${Math.min(1, Math.max(0, hardware.throttle.y)) * 100}%`
+  if (yaw == null) {
+    refs.hwRudderPip.hidden = true
+  } else {
+    refs.hwRudderPip.hidden = false
+    refs.hwRudderPip.style.left = `${50 + Math.min(1, Math.max(-1, yaw)) * 45}%`
+  }
 
-  const extra = (hardware.throttle.axes || [])
-    .filter((axis) => axis.name !== 'X' && axis.name !== 'Y' && axis.normalized != null)
-    .map((axis) => `<div><span class="tele-k">${messages.flight.hardwareThrottle} ${axis.name}</span><span class="tele-v">${formatAxis(axis.normalized)}</span></div>`)
-  const joyExtra = (hardware.devices.find((device) => device.id === 'joystick')?.axes || [])
-    .filter((axis) => axis.name !== 'X' && axis.name !== 'Y' && axis.normalized != null)
-    .map((axis) => `<div><span class="tele-k">${messages.flight.hardwareJoystick} ${axis.name}</span><span class="tele-v">${formatAxis(axis.normalized)}</span></div>`)
-  refs.hwAxes.innerHTML = [...joyExtra, ...extra].join('')
+  refs.hwThrX.style.height = shownLeft == null ? '0%' : `${Math.min(1, Math.max(0, shownLeft)) * 100}%`
+  refs.hwThrY.style.height = rightThrottle == null ? '0%' : `${Math.min(1, Math.max(0, rightThrottle)) * 100}%`
+
+  const axisSignature = hardware.devices.map((device) => (
+    `${device.id}:${device.stale}:${(device.axes || []).map((axis) => `${axis.name}:${axis.normalized}`).join(',')}`
+  )).join('|')
+  if (refs.hwAxes.dataset.signature !== axisSignature) {
+    refs.hwAxes.dataset.signature = axisSignature
+    refs.hwAxes.innerHTML = hardware.devices.flatMap((device) => (
+      (device.stale ? [] : device.axes || [])
+        .filter((axis) => axis.normalized != null)
+        .map((axis) => {
+          const suffix = axis.index ? ` #${axis.index + 1}` : ''
+          return `<div><span class="tele-k">${device.name} ${axis.name}${suffix}</span><span class="tele-v">${formatAxis(axis.normalized)}</span></div>`
+        })
+    )).join('')
+  }
+
+  const signature = assignmentSignature(hardware, assignment)
+  if (refs.hwAssign.dataset.signature !== signature && document.activeElement?.closest('#hw-assign') == null) {
+    refs.hwAssign.dataset.signature = signature
+    const options = hardware.devices.flatMap((device) => (
+      (device.axes || []).map((axis) => {
+        const value = axisOptionValue(device.id, axis.usagePage, axis.usage, axis.index)
+        const suffix = axis.index ? ` #${axis.index + 1}` : ''
+        return `<option value="${value}">${device.name} ${axis.name}${suffix}</option>`
+      })
+    )).join('')
+    refs.hwAssign.innerHTML = HARDWARE_ROLE_KEYS.map((role) => {
+      const current = assignment[role]
+      const selected = current
+        ? axisOptionValue(current.deviceId, current.usagePage, current.usage, current.index)
+        : ''
+      const auto = hardware.roles[role].source === 'auto' ? messages.flight.hardwareAssignAuto : messages.flight.hardwareAssignNone
+      return `<label class="hardware-assign-row">
+        <span class="tele-k">${messages.flight[ROLE_LABEL[role]]}</span>
+        <select data-role="${role}">
+          <option value="">${auto}</option>
+          ${options.replace(`value="${selected}"`, `value="${selected}" selected`)}
+        </select>
+        <input type="checkbox" data-role="${role}" ${current?.invert ? 'checked' : ''} />
+        <span>${messages.flight.hardwareInvert}</span>
+      </label>`
+    }).join('')
+  }
 }
 
 const MAX_EVENTS = 12

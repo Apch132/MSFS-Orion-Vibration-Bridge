@@ -15,7 +15,9 @@ One line per notable path for the v1.0.0 preparation work.
 | `lib/bridge/host.js` | Stdio JSON sidecar entry (`--runtime-version`); starts the hardware axis monitor |
 | `lib/bridge/hid-report.js` | HID report-descriptor parser and axis decoder |
 | `lib/bridge/hid-windows.js` | Windows `IOCTL_HID_GET_REPORT_DESCRIPTOR` reader |
-| `lib/bridge/hardware-monitor.js` | Non-exclusive physical-axis monitor for supported WINCTRL PIDs |
+| `lib/bridge/hardware-monitor.js` | Non-exclusive physical-axis monitor for HID flight controllers |
+| `lib/bridge/hardware-roles.js` | Automatic and manual flight-role assignment |
+| `lib/bridge/winmm-joystick.js` | Documented WinMM joystick fallback |
 | `lib/vibration-core.js` | Pure HID/helpers (packets, contact aggregate, touchdown, roughness, RPM) |
 | `docs/SDK_SIMVARS_MATRIX.md` | Documented SimVar inventory, units, novelty, parked candidates |
 | `scripts/lib/secure-node.js` | Shared Node 22.24.0+ security floor |

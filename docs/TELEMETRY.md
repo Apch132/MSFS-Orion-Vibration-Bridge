@@ -49,7 +49,7 @@ See `lib/bridge/telemetry.js` (`buildTelemetrySnapshot`) and `apps/launcher/src/
 
 Numeric fields are finite and bounded. Missing flight values use documented defaults (e.g. `gForce: 1`, empty aircraft title `""`).
 
-`controls` remains the simulator snapshot. `hardware` carries physical HID axes. Missing hardware axes are `null`, not `0`. The launcher hides simulator controls when SimConnect is disconnected or telemetry is stale.
+`controls` remains the simulator snapshot. `hardware` carries physical axes from detected HID flight controllers, plus resolved `roles` for roll, pitch, yaw and throttle. Missing or unassigned values are `null`, not `0`. The launcher hides simulator controls when SimConnect is disconnected or telemetry is stale. Manual role assignment is sent with host command `setHardwareAssignment`.
 
 ## SimConnect protocol
 

@@ -53,7 +53,7 @@ v1.2.0 is the tag for [@T3flon](https://github.com/T3flon)'s [PR #6](https://git
 
 ## Compatibility
 
-This project targets Microsoft Flight Simulator 2024. The v1.0.0 hardware baseline was tested on Windows with Microsoft Flight Simulator 2024 and the Orion 2 hardware listed below. The v1.1.0 release candidate received maintainer installation and interface feedback. v1.2.1 hardware-axis diagnostics are covered by automated mocks; live USB mapping and SimAppPro coexistence still need the maintainer protocol in [docs/HARDWARE_VALIDATION.md](docs/HARDWARE_VALIDATION.md).
+This project targets Microsoft Flight Simulator 2024. The v1.0.0 hardware baseline was tested on Windows with Microsoft Flight Simulator 2024 and the Orion 2 hardware listed below. The v1.1.0 release candidate received maintainer installation and interface feedback. v1.2.1 hardware-axis diagnostics are covered by automated mocks; live USB mapping, multi-brand assignment and SimAppPro coexistence still need the maintainer protocol in [docs/HARDWARE_VALIDATION.md](docs/HARDWARE_VALIDATION.md).
 
 It relies on real-time telemetry provided through SimConnect.
 
@@ -308,7 +308,7 @@ npm run typecheck:launcher
 ```text
 MSFS → createBridge() → host stdout (≤15 Hz) → Tauri → launcher UI / HUD
                  ↘ ~50 Hz shared physics → per-device HID output
-USB HID descriptors/reports → hardware monitor → same telemetry payload
+USB HID descriptors/reports, with a WinMM fallback → hardware monitor → same telemetry payload
 ```
 
 - Without MSFS: launcher stays usable; SimConnect shows Disconnected / Connecting; HUD stays neutral.
@@ -342,8 +342,9 @@ Planned tray improvements:
 - Desktop launcher is autonomous (bundled `bridge-host` sidecar); CLI from source still needs Node.js
 - UI telemetry is capped at ~15 Hz; HUD interpolates locally (not a certified instrument)
 - The Controls panel shows Hardware USB axes and Simulator SimConnect positions separately. Simulator indicators may still remain neutral on some aircraft even when the physical controls move.
-- Throttle left/right lever assignment is not claimed until it is observed on physical hardware. Hardware throttle axes are labelled by HID usage.
-- v1.2.1 hardware diagnostics have not yet been validated on a live Orion 2 device in this development environment.
+- Hardware diagnostics accept HID flight controllers from any manufacturer. Roll, pitch, yaw and throttle are automatic only when the device reports a unique Simulation Controls usage; otherwise the launcher requires a manual assignment.
+- Vibration output remains limited to the supported WINCTRL devices listed above.
+- v1.2.1 hardware diagnostics have not yet been validated on live flight-controller hardware in this development environment.
 - The NSIS installer may offer uninstall or install-over options for an existing version; a dedicated in-place upgrade path and migration qualification are deferred.
 - Release binaries are unsigned
 - Effect quality depends on SimVars each aircraft publishes

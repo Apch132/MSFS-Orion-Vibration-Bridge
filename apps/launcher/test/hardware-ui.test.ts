@@ -41,6 +41,33 @@ describe('hardware telemetry mapping', () => {
       assert.ok(messages.flight.hardwareUnavailable)
       assert.ok(messages.flight.simulatorUnavailable)
       assert.ok(messages.flight.hardwareMappingNote)
+      assert.ok(messages.flight.hardwareRoll)
+      assert.ok(messages.flight.hardwarePitch)
+      assert.ok(messages.flight.hardwareYaw)
+      assert.ok(messages.flight.hardwareAssignNone)
     }
+  })
+
+  it('keeps unassigned flight roles null', () => {
+    const snap = asTelemetrySnapshot({
+      hardware: {
+        available: true,
+        stale: false,
+        devices: [{
+          id: '044F:B10A:slot0:1:4:na',
+          name: 'Other stick',
+          vendorId: 0x044f,
+          productId: 0xb10a,
+          connected: true,
+          available: true,
+          stale: false,
+          source: 'hid',
+          axes: [{ usagePage: 1, usage: 0x30, name: 'X', index: 0, raw: 10, logicalMin: 0, logicalMax: 100, valid: true, normalized: 0.1 }],
+        }],
+      },
+    })
+    assert.equal(snap!.hardware.devices.length, 1)
+    assert.equal(snap!.hardware.roles.roll.value, null)
+    assert.equal(snap!.hardware.joystick.x, null)
   })
 })

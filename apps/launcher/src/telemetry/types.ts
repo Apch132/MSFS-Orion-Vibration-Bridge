@@ -16,8 +16,10 @@ export type TelemetryEngine = {
 }
 
 export type HardwareAxis = {
+  usagePage: number
   usage: number
   name: string
+  index: number
   raw: number
   logicalMin: number
   logicalMax: number
@@ -25,13 +27,36 @@ export type HardwareAxis = {
   normalized: number | null
 }
 
+export type HardwareRoleKey =
+  | 'roll'
+  | 'pitch'
+  | 'yaw'
+  | 'throttle'
+  | 'throttleLeft'
+  | 'throttleRight'
+
+export type HardwareRoleState = {
+  value: number | null
+  deviceId: string | null
+  usagePage: number | null
+  usage: number | null
+  index: number | null
+  name: string | null
+  invert: boolean
+  source: 'auto' | 'manual' | 'none'
+}
+
 export type HardwareDeviceState = {
-  id: 'joystick' | 'throttle'
+  id: string
   name: string
+  vendorId: number
+  productId: number
   pid: number
   connected: boolean
   available: boolean
   stale: boolean
+  source: 'hid' | 'winmm'
+  windowsJoystickId: number | null
   axes: HardwareAxis[]
 }
 
@@ -41,6 +66,8 @@ export type HardwareSnapshot = {
   stale: boolean
   updatedAt: number
   devices: HardwareDeviceState[]
+  roles: Record<HardwareRoleKey, HardwareRoleState>
+  assignmentSource: Record<HardwareRoleKey, HardwareRoleState['source']>
   joystick: {
     connected: boolean
     available: boolean
@@ -53,6 +80,39 @@ export type HardwareSnapshot = {
     x: number | null
     y: number | null
     axes: HardwareAxis[]
+  }
+}
+
+export const HARDWARE_ROLE_KEYS: HardwareRoleKey[] = [
+  'roll',
+  'pitch',
+  'yaw',
+  'throttle',
+  'throttleLeft',
+  'throttleRight',
+]
+
+export function createEmptyHardwareRole(): HardwareRoleState {
+  return {
+    value: null,
+    deviceId: null,
+    usagePage: null,
+    usage: null,
+    index: null,
+    name: null,
+    invert: false,
+    source: 'none',
+  }
+}
+
+export function createEmptyHardwareRoles(): Record<HardwareRoleKey, HardwareRoleState> {
+  return {
+    roll: createEmptyHardwareRole(),
+    pitch: createEmptyHardwareRole(),
+    yaw: createEmptyHardwareRole(),
+    throttle: createEmptyHardwareRole(),
+    throttleLeft: createEmptyHardwareRole(),
+    throttleRight: createEmptyHardwareRole(),
   }
 }
 
@@ -149,10 +209,16 @@ export function createEmptyHardware(): HardwareSnapshot {
     available: false,
     stale: true,
     updatedAt: 0,
-    devices: [
-      { id: 'throttle', name: 'Throttle Base II', pid: 0xbd64, connected: false, available: false, stale: true, axes: [] },
-      { id: 'joystick', name: 'Joystick Base 2', pid: 0xbea8, connected: false, available: false, stale: true, axes: [] },
-    ],
+    devices: [],
+    roles: createEmptyHardwareRoles(),
+    assignmentSource: {
+      roll: 'none',
+      pitch: 'none',
+      yaw: 'none',
+      throttle: 'none',
+      throttleLeft: 'none',
+      throttleRight: 'none',
+    },
     joystick: { connected: false, available: false, x: null, y: null },
     throttle: { connected: false, available: false, x: null, y: null, axes: [] },
   }
@@ -340,8 +406,10 @@ function asHardwareAxis(value: unknown): HardwareAxis | null {
   const raw = value as Record<string, unknown>
   if (typeof raw.name !== 'string') return null
   return {
+    usagePage: Math.round(finite(raw.usagePage, 1)),
     usage: Math.round(finite(raw.usage, 0)),
     name: raw.name,
+    index: Math.max(0, Math.round(finite(raw.index, 0))),
     raw: finite(raw.raw, 0),
     logicalMin: finite(raw.logicalMin, 0),
     logicalMax: finite(raw.logicalMax, 0),
@@ -350,17 +418,42 @@ function asHardwareAxis(value: unknown): HardwareAxis | null {
   }
 }
 
-function asHardwareDevice(value: unknown, fallback: HardwareDeviceState): HardwareDeviceState {
-  if (!value || typeof value !== 'object') return fallback
+function asRoleSource(value: unknown): HardwareRoleState['source'] {
+  return value === 'auto' || value === 'manual' || value === 'none' ? value : 'none'
+}
+
+function asHardwareRole(value: unknown): HardwareRoleState {
+  const empty = createEmptyHardwareRole()
+  if (!value || typeof value !== 'object') return empty
   const raw = value as Record<string, unknown>
-  const id = raw.id === 'joystick' || raw.id === 'throttle' ? raw.id : fallback.id
   return {
-    id,
-    name: typeof raw.name === 'string' ? raw.name : fallback.name,
-    pid: Math.round(finite(raw.pid, fallback.pid)),
+    value: nullableNumber(raw.value),
+    deviceId: typeof raw.deviceId === 'string' ? raw.deviceId : null,
+    usagePage: raw.usagePage == null ? null : Math.round(finite(raw.usagePage, 0)),
+    usage: raw.usage == null ? null : Math.round(finite(raw.usage, 0)),
+    index: raw.index == null ? null : Math.max(0, Math.round(finite(raw.index, 0))),
+    name: typeof raw.name === 'string' ? raw.name : null,
+    invert: Boolean(raw.invert),
+    source: asRoleSource(raw.source),
+  }
+}
+
+function asHardwareDevice(value: unknown): HardwareDeviceState | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as Record<string, unknown>
+  if (typeof raw.id !== 'string' || !raw.id) return null
+  const productId = Math.round(finite(raw.productId, finite(raw.pid, 0)))
+  return {
+    id: raw.id,
+    name: typeof raw.name === 'string' ? raw.name : raw.id,
+    vendorId: Math.round(finite(raw.vendorId, 0)),
+    productId,
+    pid: productId,
     connected: Boolean(raw.connected),
     available: Boolean(raw.available),
     stale: raw.stale !== false,
+    source: raw.source === 'winmm' ? 'winmm' : 'hid',
+    windowsJoystickId: raw.windowsJoystickId == null ? null : Math.round(finite(raw.windowsJoystickId, 0)),
     axes: Array.isArray(raw.axes)
       ? raw.axes.map(asHardwareAxis).filter((axis): axis is HardwareAxis => axis != null)
       : [],
@@ -373,20 +466,23 @@ function asHardwareSnapshot(value: unknown): HardwareSnapshot {
   const raw = value as Record<string, unknown>
   const joystick = (raw.joystick && typeof raw.joystick === 'object' ? raw.joystick : {}) as Record<string, unknown>
   const throttle = (raw.throttle && typeof raw.throttle === 'object' ? raw.throttle : {}) as Record<string, unknown>
-  const devices = Array.isArray(raw.devices)
-    ? empty.devices.map((fallback) => asHardwareDevice(
-      raw.devices && Array.isArray(raw.devices)
-        ? raw.devices.find((item) => item && typeof item === 'object' && (item as HardwareDeviceState).id === fallback.id)
-        : null,
-      fallback,
-    ))
-    : empty.devices
+  const rolesRaw = (raw.roles && typeof raw.roles === 'object' ? raw.roles : {}) as Record<string, unknown>
+  const roles = createEmptyHardwareRoles()
+  const assignmentSource = { ...empty.assignmentSource }
+  for (const role of HARDWARE_ROLE_KEYS) {
+    roles[role] = asHardwareRole(rolesRaw[role])
+    assignmentSource[role] = roles[role].source
+  }
   return {
     source: 'hid',
     available: Boolean(raw.available),
     stale: raw.stale !== false,
     updatedAt: finite(raw.updatedAt, 0),
-    devices,
+    devices: Array.isArray(raw.devices)
+      ? raw.devices.map(asHardwareDevice).filter((device): device is HardwareDeviceState => device != null)
+      : [],
+    roles,
+    assignmentSource,
     joystick: {
       connected: Boolean(joystick.connected),
       available: Boolean(joystick.available),

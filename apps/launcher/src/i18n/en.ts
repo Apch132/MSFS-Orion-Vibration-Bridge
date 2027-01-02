@@ -130,6 +130,14 @@ export type MessageTree = {
     simulatorUnavailable: string
     hardwareJoystick: string
     hardwareThrottle: string
+    hardwareThrottleLeft: string
+    hardwareThrottleRight: string
+    hardwareRoll: string
+    hardwarePitch: string
+    hardwareYaw: string
+    hardwareAssignAuto: string
+    hardwareAssignNone: string
+    hardwareInvert: string
     hidAxisX: string
     hidAxisY: string
     hardwareMappingNote: string
@@ -311,10 +319,18 @@ export const en: MessageTree = {
     simulatorUnavailable: 'Simulator data unavailable',
     hardwareJoystick: 'Joystick',
     hardwareThrottle: 'Throttle',
+    hardwareThrottleLeft: 'Throttle L',
+    hardwareThrottleRight: 'Throttle R',
+    hardwareRoll: 'Roll',
+    hardwarePitch: 'Pitch',
+    hardwareYaw: 'Yaw',
+    hardwareAssignAuto: 'Automatic',
+    hardwareAssignNone: 'Unassigned',
+    hardwareInvert: 'Invert',
     hidAxisX: 'HID X',
     hidAxisY: 'HID Y',
     hardwareMappingNote:
-      'Hardware values are physical USB axes identified from the device HID descriptor. Throttle HID X/Y are shown as reported; left/right lever assignment is confirmed only after a live hardware check.',
+      'Hardware values come from HID flight controllers of any manufacturer. Roll, pitch, yaw and throttle are filled automatically only when the device reports the matching Simulation Controls usage. Otherwise assign each axis manually. Unassigned roles stay unavailable.',
     enginesCard: 'Engines',
     events: 'Flight Events',
     phase: 'Phase',

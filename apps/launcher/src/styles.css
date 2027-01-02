@@ -963,9 +963,21 @@ select {
 
 .hardware-devices,
 .hardware-axes,
-.hardware-readout {
+.hardware-readout,
+.hardware-assign {
   display: grid;
   gap: 4px;
+}
+
+.hardware-assign-row {
+  display: grid;
+  grid-template-columns: 88px 1fr auto auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.hardware-assign-row select {
+  min-width: 0;
 }
 
 .hardware-device,

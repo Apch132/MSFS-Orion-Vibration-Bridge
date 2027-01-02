@@ -4,8 +4,8 @@
 
 This section records the v1.2.1 development work. It does not replace the historical v1.0.0 validation below.
 
-- Physical hardware axis diagnostics decoded from each supported device HID report descriptor.
-- Controls panel split into Hardware and Simulator sources.
+- Physical hardware axis diagnostics for HID flight controllers, with manual role assignment when automatic identification is not reliable.
+- Controls panel split into Hardware and Simulator sources. Vibration output stays limited to supported WINCTRL hardware.
 - Pull-request Windows qualification and a manually triggered publication workflow.
 - Live Orion 2 mapping and SimAppPro coexistence remain unverified in the development environment. See [docs/HARDWARE_VALIDATION.md](docs/HARDWARE_VALIDATION.md).
 

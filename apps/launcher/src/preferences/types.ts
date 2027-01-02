@@ -51,9 +51,27 @@ export type VibrationProfile = {
 /** Own sliders of one aircraft type, used whenever that aircraft is loaded. */
 export type AircraftProfile = Record<DeviceId, VibrationProfile> & { model: string }
 
+export type HardwareAxisAssignment = {
+  deviceId: string
+  usagePage: number
+  usage: number
+  index: number
+  invert: boolean
+}
+
+export type HardwareAssignment = {
+  roll: HardwareAxisAssignment | null
+  pitch: HardwareAxisAssignment | null
+  yaw: HardwareAxisAssignment | null
+  throttle: HardwareAxisAssignment | null
+  throttleLeft: HardwareAxisAssignment | null
+  throttleRight: HardwareAxisAssignment | null
+}
+
 export type LauncherPreferences = {
   schemaVersion: 2
   autoStart: boolean
+  hardwareAssignment: HardwareAssignment
   activeProfile: ActiveProfile
   profiles: {
     aircraft: Record<DeviceId, VibrationProfile>

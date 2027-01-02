@@ -11,7 +11,9 @@ const {
   createHardwareMonitor,
   createEmptyHardwareSnapshot,
   HARDWARE_STALE_MS,
+  isFlightControllerInterface,
 } = require('../lib/bridge/hardware-monitor')
+const { resolveHardwareRoles, suggestAutomaticRoles } = require('../lib/bridge/hardware-roles')
 const { buildTelemetrySnapshot, telemetryChangedSignificantly, createEmptyTelemetry } = require('../lib/bridge/telemetry')
 
 /** Synthetic Generic Desktop joystick: report ID 1, X/Y 16-bit 0..65535. */
@@ -162,80 +164,172 @@ describe('HID descriptor parser', () => {
   })
 })
 
+const SIM_DESCRIPTOR = Buffer.from([
+  0x05, 0x02, 0x09, 0x01, 0xa1, 0x01,
+  0x85, 0x01,
+  0x09, 0xb0, 0x09, 0xb8, 0x09, 0xba, 0x09, 0xbb,
+  0x15, 0x00, 0x27, 0xff, 0xff, 0x00, 0x00,
+  0x75, 0x10, 0x95, 0x04, 0x81, 0x02,
+  0xc0,
+])
+
+function simReport(aileron, elevator, rudder, throttle) {
+  const buf = Buffer.alloc(9)
+  buf[0] = 1
+  buf.writeUInt16LE(aileron, 1)
+  buf.writeUInt16LE(elevator, 3)
+  buf.writeUInt16LE(rudder, 5)
+  buf.writeUInt16LE(throttle, 7)
+  return buf
+}
+
 describe('hardware monitor', () => {
-  it('stays unavailable when no supported device is present', () => {
-    const hid = createMockHid([])
+  it('classifies HID flight controllers without a vendor filter', () => {
+    assert.equal(isFlightControllerInterface({ path: 'a', usagePage: 1, usage: 4 }), true)
+    assert.equal(isFlightControllerInterface({ path: 'b', usagePage: 1, usage: 5 }), true)
+    assert.equal(isFlightControllerInterface({ path: 'c', usagePage: 2, usage: 0x24 }), true)
+    assert.equal(isFlightControllerInterface({ path: 'd', usagePage: 1, usage: 6 }), false)
+    assert.equal(isFlightControllerInterface({ path: 'e', usagePage: 1, usage: 2 }), false)
+  })
+
+  it('stays unavailable when no flight controller is present', () => {
+    const hid = createMockHid([
+      { vendorId: 0x1234, productId: 0x0001, path: 'kbd', usagePage: 1, usage: 6 },
+    ])
     const monitor = createHardwareMonitor({
       hid,
+      disableWinmm: true,
       readDescriptor() { throw new Error('should not read') },
     })
     const snap = monitor.start()
     assert.equal(snap.available, false)
+    assert.equal(snap.devices.length, 0)
+    assert.equal(snap.roles.roll.value, null)
     assert.equal(snap.joystick.x, null)
     assert.equal(snap.throttle.x, null)
     monitor.stop()
   })
 
-  it('reads both devices from descriptors without exclusive access', () => {
+  it('reads generic and WINCTRL controllers without exclusive access', () => {
     const devices = [
-      { vendorId: 0x4098, productId: 0xbea8, path: 'joy', usagePage: 1, usage: 4 },
-      { vendorId: 0x4098, productId: 0xbd64, path: 'thr', usagePage: 1, usage: 4 },
+      { vendorId: 0x4098, productId: 0xbea8, path: 'joy', usagePage: 1, usage: 4, product: 'Joystick Base 2' },
+      { vendorId: 0x044f, productId: 0xb10a, path: 'other', usagePage: 1, usage: 4, product: 'Other stick' },
     ]
     const hid = createMockHid(devices)
-    let now = 1000
     const monitor = createHardwareMonitor({
       hid,
-      now: () => now,
-      readDescriptor(info) {
-        return info.path === 'joy' ? JOYSTICK_DESCRIPTOR : THROTTLE_DESCRIPTOR
-      },
+      disableWinmm: true,
+      readDescriptor() { return JOYSTICK_DESCRIPTOR },
     })
     monitor.start()
     assert.equal(hid.opened.length, 2)
     assert.equal(hid.opened.every((device) => device.options.nonExclusive === true), true)
-    hid.opened.find((device) => device.path === 'joy').next = joystickReport(65535, 0)
-    hid.opened.find((device) => device.path === 'thr').next = throttleReport(4095, 0, 0)
-    monitor._sessions.get(0xbea8).device.next = joystickReport(65535, 0)
-    monitor._sessions.get(0xbd64).device.next = throttleReport(4095, 0, 0)
-    monitor.ingestReport(0xbea8, joystickReport(65535, 0))
-    monitor.ingestReport(0xbd64, throttleReport(4095, 0, 0))
+    monitor.ingestReport('joy', joystickReport(65535, 0))
+    monitor.ingestReport('other', joystickReport(0, 65535))
     const snap = monitor.getSnapshot()
-    assert.equal(snap.joystick.available, true)
-    assert.equal(snap.joystick.x, 1)
-    assert.equal(snap.joystick.y, -1)
-    assert.equal(snap.throttle.x, 1)
-    assert.equal(snap.throttle.y, 0)
-    assert.ok(snap.throttle.axes.some((axis) => axis.name === 'Slider'))
+    assert.equal(snap.devices.length, 2)
+    assert.equal(snap.devices.every((device) => device.available), true)
+    const other = snap.devices.find((device) => device.productId === 0xb10a)
+    assert.equal(other.axes.find((axis) => axis.name === 'X').normalized, 0)
+    assert.equal(snap.roles.roll.value, null)
+    assert.equal(snap.roles.pitch.value, null)
     monitor.stop()
     assert.equal(hid.opened.every((device) => device.closed), true)
   })
 
+  it('assigns roll, pitch, yaw and a single throttle from Simulation Controls usages', () => {
+    const hid = createMockHid([
+      { vendorId: 0x1111, productId: 0x2222, path: 'sim', usagePage: 2, usage: 1, product: 'Sim yoke' },
+    ])
+    const monitor = createHardwareMonitor({
+      hid,
+      disableWinmm: true,
+      readDescriptor() { return SIM_DESCRIPTOR },
+    })
+    monitor.start()
+    monitor.ingestReport('sim', simReport(65535, 0, 32768, 65535))
+    const snap = monitor.getSnapshot()
+    assert.equal(snap.roles.roll.source, 'auto')
+    assert.equal(snap.roles.roll.value, 1)
+    assert.equal(snap.roles.pitch.value, -1)
+    assert.equal(snap.roles.yaw.value, (32768 - 32767.5) / 32767.5)
+    assert.equal(snap.roles.throttle.value, 1)
+    assert.equal(snap.roles.throttleLeft.value, null)
+    monitor.stop()
+  })
+
+  it('does not guess left and right throttles from two Throttle usages', () => {
+    const devices = [{
+      id: 'thr',
+      stale: false,
+      axes: [
+        { usagePage: 2, usage: 0xbb, index: 0, name: 'Throttle', valid: true, normalized: 0.2, raw: 20, logicalMin: 0, logicalMax: 100 },
+        { usagePage: 2, usage: 0xbb, index: 1, name: 'Throttle', valid: true, normalized: 0.8, raw: 80, logicalMin: 0, logicalMax: 100 },
+      ],
+    }]
+    const suggestion = suggestAutomaticRoles(devices)
+    assert.equal(suggestion.throttle, null)
+    assert.equal(suggestion.throttleLeft, null)
+    const resolved = resolveHardwareRoles(devices, {
+      throttleLeft: { deviceId: 'thr', usagePage: 2, usage: 0xbb, index: 0, invert: false },
+      throttleRight: { deviceId: 'thr', usagePage: 2, usage: 0xbb, index: 1, invert: true },
+    })
+    assert.equal(resolved.roles.throttleLeft.value, 0.2)
+    assert.ok(Math.abs(resolved.roles.throttleRight.value - 0.2) < 1e-9)
+    assert.equal(resolved.roles.throttleLeft.source, 'manual')
+  })
+
+  it('applies a manual assignment to Generic Desktop axes', () => {
+    const hid = createMockHid([
+      { vendorId: 0x044f, productId: 0xb108, path: 'stick', usagePage: 1, usage: 4, product: 'Generic stick' },
+    ])
+    const monitor = createHardwareMonitor({
+      hid,
+      disableWinmm: true,
+      readDescriptor() { return JOYSTICK_DESCRIPTOR },
+    })
+    monitor.start()
+    const id = monitor.getSnapshot().devices[0].id
+    monitor.setAssignment({
+      roll: { deviceId: id, usagePage: 1, usage: 0x30, index: 0 },
+      pitch: { deviceId: id, usagePage: 1, usage: 0x31, index: 0, invert: true },
+    })
+    monitor.ingestReport('stick', joystickReport(65535, 0))
+    const snap = monitor.getSnapshot()
+    assert.equal(snap.roles.roll.source, 'manual')
+    assert.equal(snap.roles.roll.value, 1)
+    assert.equal(snap.roles.pitch.value, 1)
+    monitor.stop()
+  })
+
   it('clears values after disconnect and stale timeout', () => {
     const devices = [
-      { vendorId: 0x4098, productId: 0xbea8, path: 'joy', usagePage: 1, usage: 4 },
+      { vendorId: 0x4098, productId: 0xbea8, path: 'joy', usagePage: 1, usage: 4, product: 'Joystick Base 2' },
     ]
     const hid = createMockHid(devices)
     let now = 5000
     const monitor = createHardwareMonitor({
       hid,
+      disableWinmm: true,
       now: () => now,
       readDescriptor() { return JOYSTICK_DESCRIPTOR },
       staleMs: HARDWARE_STALE_MS,
     })
     monitor.start()
-    monitor.ingestReport(0xbea8, joystickReport(32768, 32768))
-    assert.equal(monitor.getSnapshot().joystick.available, true)
+    monitor.ingestReport('joy', joystickReport(32768, 32768))
+    assert.equal(monitor.getSnapshot().available, true)
     now += HARDWARE_STALE_MS + 1
     const stale = monitor.getSnapshot()
-    assert.equal(stale.joystick.available, false)
-    assert.equal(stale.joystick.x, null)
+    assert.equal(stale.available, false)
+    assert.equal(stale.devices[0].axes.length, 0)
+    assert.equal(stale.roles.roll.value, null)
     hid.devices = () => []
     monitor.rediscover()
-    assert.equal(monitor.getSnapshot().joystick.connected, false)
+    assert.equal(monitor.getSnapshot().devices.length, 0)
     hid.devices = () => devices
     monitor.rediscover()
-    monitor.ingestReport(0xbea8, joystickReport(0, 65535))
-    assert.equal(monitor.getSnapshot().joystick.available, true)
+    monitor.ingestReport('joy', joystickReport(0, 65535))
+    assert.equal(monitor.getSnapshot().available, true)
     monitor.stop()
   })
 
@@ -246,15 +340,49 @@ describe('hardware monitor', () => {
     const logs = []
     const monitor = createHardwareMonitor({
       hid,
+      disableWinmm: true,
       logger(level, message) { logs.push(message) },
       readDescriptor() { throw new Error('busy') },
     })
     const snap = monitor.start()
-    assert.equal(snap.joystick.connected, false)
+    assert.equal(snap.devices.length, 0)
     assert.equal(snap.joystick.x, null)
     monitor.rediscover()
     monitor.rediscover()
     assert.ok(logs.length <= 2)
+    monitor.stop()
+  })
+
+  it('uses Windows joystick axes only when the HID descriptor cannot be read', () => {
+    const hid = createMockHid([
+      { vendorId: 0x046d, productId: 0xc215, path: 'missing', usagePage: 1, usage: 4, product: 'Fallback stick' },
+    ])
+    const monitor = createHardwareMonitor({
+      hid,
+      readDescriptor() { throw new Error('busy') },
+      winmm: {
+        listJoysticks() {
+          return [{
+            id: 0,
+            vendorId: 0x046d,
+            productId: 0xc215,
+            name: 'Fallback stick',
+            axes: [{
+              name: 'X',
+              raw: 100,
+              logicalMin: 0,
+              logicalMax: 200,
+              valid: true,
+            }],
+          }]
+        },
+      },
+    })
+    const snap = monitor.start()
+    assert.equal(snap.devices.length, 1)
+    assert.equal(snap.devices[0].source, 'winmm')
+    assert.equal(snap.devices[0].axes[0].name, 'X')
+    assert.equal(snap.roles.roll.value, null)
     monitor.stop()
   })
 })
@@ -264,6 +392,7 @@ describe('hardware and simulator telemetry independence', () => {
     const hardware = createEmptyHardwareSnapshot()
     hardware.available = true
     hardware.stale = false
+    hardware.roles.roll.value = 0.5
     hardware.joystick = { connected: true, available: true, x: 0.5, y: -0.25 }
     const snap = buildTelemetrySnapshot({
       aileronInput: -1,

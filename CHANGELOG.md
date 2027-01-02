@@ -2,11 +2,14 @@
 
 ## 1.2.1 — January 2027
 
-- Physical USB axis diagnostics for Joystick Base 2 and Throttle Base II, decoded from each device HID report descriptor.
+- Physical axis diagnostics for HID flight controllers of any manufacturer, not only WINCTRL PIDs `0xBEA8` and `0xBD64`.
+- Roll, pitch, yaw and throttle are assigned automatically only from unique HID Simulation Controls usages. Other axes require a manual assignment in the launcher.
+- WinMM `joyGetDevCapsW` / `joyGetPosEx` are used only when a HID descriptor cannot be read and the Windows joystick match is unique.
 - Controls panel split into Hardware and Simulator sources; unavailable data is not shown as a fake neutral value.
 - Hardware diagnostics run in the bridge-host independently of SimConnect and of the Start/Stop vibration loop.
+- Vibration output remains limited to the supported WINCTRL devices.
 - Pull-request Windows qualification, pinned GitHub Actions, and a manually triggered publication workflow.
-- No live Orion 2 validation is claimed for this source revision. See `docs/HARDWARE_VALIDATION.md`.
+- No live flight-controller validation is claimed for this source revision. See `docs/HARDWARE_VALIDATION.md`.
 
 ## 1.2.0 — January 2027
 
