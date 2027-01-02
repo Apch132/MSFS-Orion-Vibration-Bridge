@@ -39,8 +39,10 @@ Optional preference `appearance.reverseStickY` inverts **display only**. Pip use
 | Path | Rate |
 |------|------|
 | SimConnect acquisition | `SIM_FRAME` |
-| UI telemetry publish | ≤ 15 Hz, skip if unchanged |
-| HUD / control render | ~60 FPS frontend interpolation |
+| Simulator UI telemetry publish | ≤ 15 Hz, skip if unchanged |
+| Hardware UI publication | at least 30 Hz when a physical axis changes |
+| HUD / simulator control render | ~60 FPS frontend interpolation |
+| Hardware control render | latest published sample, no smoothing |
 | Lifecycle `state` events | immediate |
 
 ## Schema (`schemaVersion: 1`)

@@ -9,6 +9,8 @@
 - Controls panel shows Hardware and Simulator side by side with the same stick, throttle and rudder graphics. Assignment lists stay in a gear panel.
 - Flight status distinguishes Haptic, Axes and SimConnect.
 - `bridge-host --hardware-diagnose` writes a one-shot acquisition report.
+- Hardware acquisition keeps the newest queued HID report, and the launcher receives hardware updates at 30 Hz or faster without smoothing the displayed axes.
+- Hardware documentation distinguishes detected devices, enumerated axes, proposed mappings and mappings verified on real hardware.
 - Hardware diagnostics run in the bridge-host independently of SimConnect and of the Start/Stop vibration loop.
 - Vibration output remains limited to the supported WINCTRL devices.
 - Pull-request Windows qualification, pinned GitHub Actions, and a manually triggered publication workflow.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { asTelemetrySnapshot, createEmptyHardware, createEmptyTelemetry } from '../src/telemetry/types'
 import { getMessages } from '../src/i18n'
+import { validateAndMigratePreferences } from '../src/preferences/validate'
 
 describe('hardware telemetry mapping', () => {
   it('keeps missing hardware axes null instead of a fake center', () => {
@@ -73,5 +74,22 @@ describe('hardware telemetry mapping', () => {
     assert.equal(snap!.hardware.devices.length, 1)
     assert.equal(snap!.hardware.roles.roll.value, null)
     assert.equal(snap!.hardware.joystick.x, null)
+  })
+
+  it('keeps a saved hardware assignment after preference reload', () => {
+    const saved = validateAndMigratePreferences({
+      hardwareAssignment: {
+        roll: { deviceId: '4098:BEA8:slot0:1:4:na', usagePage: 1, usage: 0x30, index: 0, invert: false },
+        pitch: { deviceId: '4098:BEA8:slot0:1:4:na', usagePage: 1, usage: 0x31, index: 0, invert: true },
+        yaw: { deviceId: '4098:BEF0:slot0:1:4:na', usagePage: 1, usage: 0x35, index: 0, invert: false },
+        throttleLeft: { deviceId: '4098:BD64:slot0:1:4:na', usagePage: 1, usage: 0x30, index: 0, invert: false },
+        throttleRight: { deviceId: '4098:BD64:slot0:1:4:na', usagePage: 1, usage: 0x31, index: 0, invert: false },
+      },
+    })
+    const reloaded = validateAndMigratePreferences(JSON.parse(JSON.stringify(saved)))
+    assert.equal(reloaded.hardwareAssignment.roll?.usage, 0x30)
+    assert.equal(reloaded.hardwareAssignment.pitch?.invert, true)
+    assert.equal(reloaded.hardwareAssignment.yaw?.usage, 0x35)
+    assert.equal(reloaded.hardwareAssignment.throttleRight?.usage, 0x31)
   })
 })

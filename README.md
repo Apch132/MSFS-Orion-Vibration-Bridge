@@ -44,6 +44,7 @@ Multilingual discussions are supported through an integrated translation bot.
 
 - Physical USB axis diagnostics for HID flight controllers of any manufacturer, independent of MSFS.
 - Controls panel shows Hardware and Simulator side by side. Axis assignment opens from a gear icon.
+- Hardware indicators follow the latest physical sample. Proposed HID mappings are documented separately from verified ones.
 - Unavailable or stale axes shown as unavailable instead of a fake neutral position.
 - Pull-request Windows qualification and a manually triggered publication workflow.
 

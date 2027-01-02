@@ -18,6 +18,7 @@ One line per notable path for the v1.0.0 preparation work.
 | `lib/bridge/hid-windows.js` | Legacy descriptor IOCTL helper, unused by production acquisition |
 | `lib/bridge/hardware-monitor.js` | Non-exclusive physical-axis monitor for HID flight controllers |
 | `lib/bridge/hardware-diagnose.js` | One-shot maintainer report for HID acquisition |
+| `test/hardware-refresh.test.js` | Simulated HID refresh, drain, lag and SimConnect-independence tests |
 | `lib/bridge/hardware-roles.js` | Automatic and manual flight-role assignment |
 | `lib/bridge/winmm-joystick.js` | Documented WinMM joystick fallback |
 | `lib/vibration-core.js` | Pure HID/helpers (packets, contact aggregate, touchdown, roughness, RPM) |

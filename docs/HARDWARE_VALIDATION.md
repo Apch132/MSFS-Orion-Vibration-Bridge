@@ -23,7 +23,7 @@ If Controls still shows axes unavailable, run the diagnostic command in [HARDWAR
 3. Confirm the three status chips separately: Haptic, Axes, SimConnect.
 4. Confirm the Hardware section lists each connected flight controller, including a non-WINCTRL device if one is attached.
 5. Confirm keyboards and mice are not listed as flight controllers.
-6. Move each physical axis. The stick, throttle and rudder indicators must follow the assigned axes. Unavailable axes must stay unavailable, never a fake center.
+6. Move each physical axis. The stick, throttle and rudder indicators must follow the assigned axes without a visible lag, stepped freeze or smoothed delay. Rapid back-and-forth movements must stay in order. Unavailable axes must stay unavailable, never a fake center.
 7. If the device does not publish Simulation Controls usages, Roll, Pitch, Yaw and Throttle must stay unassigned until mapped.
 8. Open the gear panel. Assign roll, pitch, yaw and throttle, or throttle left and right. Movement detection may be used by clicking Detect and moving one axis.
 9. Invert one assigned axis and confirm only the displayed role reverses.
@@ -60,7 +60,8 @@ Fill this table from the live session. Do not assume a mapping that was not obse
 ## 5. Pass criteria
 
 - Axes become live with the simulator closed and the vibration bridge stopped.
-- Hardware values follow the physical controls.
+- Hardware values follow the physical controls at a visually continuous rate.
+- Rapid successive movements are shown in order, without the display remaining on an older sample.
 - Devices from another manufacturer can be listed and assigned.
 - Simulator values follow SimConnect only.
 - Missing, unassigned or stale data is shown as unavailable.
