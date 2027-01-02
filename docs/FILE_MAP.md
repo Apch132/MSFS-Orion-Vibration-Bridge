@@ -12,7 +12,10 @@ One line per notable path for the v1.0.0 preparation work.
 | `lib/bridge/cue-shapes.js` | Curve helpers shared by the time-based cues |
 | `lib/bridge/preferences.js` | Bridge preference validation / profile selection |
 | `lib/bridge/telemetry.js` | UI telemetry snapshot + ≤15 Hz publisher; optional warn tri-state |
-| `lib/bridge/host.js` | Stdio JSON sidecar entry (`--runtime-version`) |
+| `lib/bridge/host.js` | Stdio JSON sidecar entry (`--runtime-version`); starts the hardware axis monitor |
+| `lib/bridge/hid-report.js` | HID report-descriptor parser and axis decoder |
+| `lib/bridge/hid-windows.js` | Windows `IOCTL_HID_GET_REPORT_DESCRIPTOR` reader |
+| `lib/bridge/hardware-monitor.js` | Non-exclusive physical-axis monitor for supported WINCTRL PIDs |
 | `lib/vibration-core.js` | Pure HID/helpers (packets, contact aggregate, touchdown, roughness, RPM) |
 | `docs/SDK_SIMVARS_MATRIX.md` | Documented SimVar inventory, units, novelty, parked candidates |
 | `scripts/lib/secure-node.js` | Shared Node 22.24.0+ security floor |
@@ -26,6 +29,9 @@ One line per notable path for the v1.0.0 preparation work.
 | `apps/launcher/src-tauri/tauri.conf.json` | Tauri app id, CSP, sidecar wiring |
 | `apps/launcher/src-tauri/capabilities/default.json` | Least-privilege IPC/window permissions |
 | `docs/TELEMETRY.md` | SimVar / protocol / cadence documentation |
+| `docs/HARDWARE_AXES.md` | Physical USB axis diagnostics |
+| `docs/HARDWARE_VALIDATION.md` | Remaining live hardware protocol |
+| `docs/CI_AND_RELEASE.md` | Qualification and publication workflows |
 | `docs/RELEASE_NOTES_v1.0.0.md` | Published release notes, final validation, checksums and credits |
 | `test/secure-node.test.js` | Unit tests for Node security floor / verifier |
 | `test/simvars.test.js` | Protocol preference + optional haptic helpers |

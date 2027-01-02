@@ -18,10 +18,14 @@ The vibration motor loop stays at 50 Hz and is not paced by UI telemetry.
 
 ## Stick axes
 
+Simulator stick axes come from SimConnect. They are not physical USB measurements.
+
 | SimVar | Unit | Range | UI |
 |--------|------|-------|-----|
-| AILERON POSITION | position | −1…+1 | stick X |
-| ELEVATOR POSITION | position | −1…+1 | stick Y |
+| AILERON POSITION | position | −1…+1 | simulator stick X |
+| ELEVATOR POSITION | position | −1…+1 | simulator stick Y |
+
+Physical axes are published separately in `hardware`. See [HARDWARE_AXES.md](HARDWARE_AXES.md).
 
 **Elevator convention (default UI):** push (negative) → pip **up**; pull (positive) → pip **down**.  
 Optional preference `appearance.reverseStickY` inverts **display only**. Pip uses `left`/`top` % of the stick box.
@@ -43,7 +47,9 @@ Optional preference `appearance.reverseStickY` inverts **display only**. Pip use
 
 See `lib/bridge/telemetry.js` (`buildTelemetrySnapshot`) and `apps/launcher/src/telemetry/types.ts`.
 
-Numeric fields are finite and bounded. Missing values use documented defaults (e.g. `gForce: 1`, empty aircraft title `""`).
+Numeric fields are finite and bounded. Missing flight values use documented defaults (e.g. `gForce: 1`, empty aircraft title `""`).
+
+`controls` remains the simulator snapshot. `hardware` carries physical HID axes. Missing hardware axes are `null`, not `0`. The launcher hides simulator controls when SimConnect is disconnected or telemetry is stale.
 
 ## SimConnect protocol
 

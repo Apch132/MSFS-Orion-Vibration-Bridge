@@ -19,9 +19,9 @@
 
 Unofficial Windows utility for driving vibration motors on supported WINCTRL (formerly WinWing) Orion 2 controllers in Microsoft Flight Simulator using SimConnect telemetry.
 
-**Version 1.1.0**
+**Source version 1.2.1** · last public binary release **v1.1.0**
 
-[Download on GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.1.0) · [Flightsim.to project page](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback)
+[Download v1.1.0 on GitHub](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.1.0) · [Flightsim.to project page](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback)
 
 ## 💬 Community & Discord 
 
@@ -40,20 +40,20 @@ Multilingual discussions are supported through an integrated translation bot.
 **[Join the Orion Bridge Discord server](https://discord.gg/5WrzkfhKVH)**
 
 
-### What's new in v1.1.0
+### What's new in v1.2.1
 
-- Expanded ground, taxi, landing and engine haptics, with independent take-off thrust (FLX/TOGA) intensity.
-- Optional A350-inspired theme with a live calculated vibration monitor, effects, flight and setup pages.
-- Automatically selected per-aircraft slider profiles and German localization.
-- Refined event handling and optional SimVar fallbacks.
+- Physical USB axis diagnostics for the supported Orion 2 bases, independent of MSFS.
+- Controls panel split into Hardware and Simulator sources.
+- Unavailable or stale axes shown as unavailable instead of a fake neutral position.
+- Pull-request Windows qualification and a manually triggered publication workflow.
 
-Thanks to [@T3flon](https://github.com/T3flon) for the major contributions in [PR #4](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/4) and [PR #5](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/5).
+v1.2.0 is the tag for [@T3flon](https://github.com/T3flon)'s [PR #6](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/6): iniBuilds A350 fire and overspeed cues, and reduced paved-taxi vibration. No v1.2.0 binary was published.
 
-[Full release notes](docs/RELEASE_NOTES_v1.1.0.md) · [Changelog](CHANGELOG.md)
+[v1.2.1 notes](docs/RELEASE_NOTES_v1.2.1.md) · [v1.2.0 notes](docs/RELEASE_NOTES_v1.2.0.md) · [Hardware diagnostics](docs/HARDWARE_AXES.md) · [Changelog](CHANGELOG.md)
 
 ## Compatibility
 
-This project targets Microsoft Flight Simulator 2024. The v1.0.0 hardware baseline was tested on Windows with Microsoft Flight Simulator 2024 and the Orion 2 hardware listed below. The v1.1.0 release candidate received maintainer installation and interface feedback; comprehensive live effect regression testing is not claimed.
+This project targets Microsoft Flight Simulator 2024. The v1.0.0 hardware baseline was tested on Windows with Microsoft Flight Simulator 2024 and the Orion 2 hardware listed below. The v1.1.0 release candidate received maintainer installation and interface feedback. v1.2.1 hardware-axis diagnostics are covered by automated mocks; live USB mapping and SimAppPro coexistence still need the maintainer protocol in [docs/HARDWARE_VALIDATION.md](docs/HARDWARE_VALIDATION.md).
 
 It relies on real-time telemetry provided through SimConnect.
 
@@ -131,6 +131,8 @@ See [v1.1.0 release notes](docs/RELEASE_NOTES_v1.1.0.md), [v1.0.0 validation his
 - **July 17, 2026** — Development resumed for a public release, introducing the Desktop Launcher.
 - **December 2026** — Stable v1.0.0 released.
 - **January 2027** — v1.1.0 with expanded haptics, per-aircraft profiles and A350 theme.
+- **January 2027** — v1.2.0 tag for T3flon's A350 fire, overspeed and paved-taxi contribution; no binary release.
+- **January 2027** — v1.2.1 source for physical hardware axis diagnostics and CI modernization; publication remains a separate maintainer step.
 
 ## Supported hardware (tested with v1.0.0)
 
@@ -299,13 +301,14 @@ Typecheck:
 npm run typecheck:launcher
 ```
 
-**Launcher highlights:** FR/EN/DE i18n; Flight panel with sticky HUD and scrollable telemetry; resizable config/flight splitter; panel rail collapse; stick reverse option — see [docs/TELEMETRY.md](docs/TELEMETRY.md) and [docs/INTENSITY.md](docs/INTENSITY.md).
+**Launcher highlights:** FR/EN/DE i18n; Flight panel with sticky HUD and scrollable telemetry; Hardware and Simulator Controls sources; resizable config/flight splitter; panel rail collapse; stick reverse option — see [docs/TELEMETRY.md](docs/TELEMETRY.md), [docs/HARDWARE_AXES.md](docs/HARDWARE_AXES.md) and [docs/INTENSITY.md](docs/INTENSITY.md).
 
 ## Telemetry architecture
 
 ```text
 MSFS → createBridge() → host stdout (≤15 Hz) → Tauri → launcher UI / HUD
                  ↘ ~50 Hz shared physics → per-device HID output
+USB HID descriptors/reports → hardware monitor → same telemetry payload
 ```
 
 - Without MSFS: launcher stays usable; SimConnect shows Disconnected / Connecting; HUD stays neutral.
@@ -338,7 +341,9 @@ Planned tray improvements:
 - Only the listed USB PIDs / grip combinations are supported
 - Desktop launcher is autonomous (bundled `bridge-host` sidecar); CLI from source still needs Node.js
 - UI telemetry is capped at ~15 Hz; HUD interpolates locally (not a certified instrument)
-- The Controls panel uses SimConnect surface/lever positions, not physical USB input axes. Indicators may remain neutral on some aircraft even when hardware moves; direct hardware-input diagnostics are deferred to v1.1.1.
+- The Controls panel shows Hardware USB axes and Simulator SimConnect positions separately. Simulator indicators may still remain neutral on some aircraft even when the physical controls move.
+- Throttle left/right lever assignment is not claimed until it is observed on physical hardware. Hardware throttle axes are labelled by HID usage.
+- v1.2.1 hardware diagnostics have not yet been validated on a live Orion 2 device in this development environment.
 - The NSIS installer may offer uninstall or install-over options for an existing version; a dedicated in-place upgrade path and migration qualification are deferred.
 - Release binaries are unsigned
 - Effect quality depends on SimVars each aircraft publishes
@@ -366,6 +371,8 @@ Once that missing piece was understood, the Orion 2 implementation worked as exp
 The original Orion 2 support, vibration engine, SimConnect integration and Desktop Launcher were developed independently of Ursa Minor FFB. The v1.0.0 branch incorporates the launcher and configurable haptic improvements from [PR #2](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/2), credited to **[@bwood18](https://github.com/bwood18)** and **[@SkyRoboticsLLC](https://github.com/SkyRoboticsLLC)**; the original Git author is preserved.
 
 The v1.1.0 release incorporates major contributions by **[@T3flon](https://github.com/T3flon)**: expanded ground, taxi, landing, engine and event haptics, improved SimVar fallbacks, German localization, per-aircraft profiles and the optional A350-inspired theme with its haptic monitor, through [PR #4](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/4) and [PR #5](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/5). The original Git authorship is preserved. Thank you for your impressive work and contribution to the project!
+
+The v1.2.0 tag records **[@T3flon](https://github.com/T3flon)**'s [PR #6](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/6): iniBuilds A350 engine, APU and wheel-well fire cues, overspeed vibration, and reduced paved-taxi vibration. The original Git authorship is preserved.
 
 ## Contributing
 
