@@ -4,8 +4,11 @@
 
 - Physical axis diagnostics for HID flight controllers of any manufacturer, not only WINCTRL PIDs `0xBEA8` and `0xBD64`.
 - Roll, pitch, yaw and throttle are assigned automatically only from unique HID Simulation Controls usages. Other axes require a manual assignment in the launcher.
-- WinMM `joyGetDevCapsW` / `joyGetPosEx` are used only when a HID descriptor cannot be read and the Windows joystick match is unique.
-- Controls panel split into Hardware and Simulator sources; unavailable data is not shown as a fake neutral value.
+- Physical axes are read with user-mode `HidD_GetPreparsedData`, `HidP_GetCaps`, `HidP_GetValueCaps`, `HidP_GetUsageValue` and `HidP_GetScaledUsageValue`.
+- WinMM `joyGetDevCapsW` / `joyGetPosEx` are used only when HID acquisition cannot open a controller and the Windows joystick match is unique.
+- Controls panel shows Hardware and Simulator side by side with the same stick, throttle and rudder graphics. Assignment lists stay in a gear panel.
+- Flight status distinguishes Haptic, Axes and SimConnect.
+- `bridge-host --hardware-diagnose` writes a one-shot acquisition report.
 - Hardware diagnostics run in the bridge-host independently of SimConnect and of the Start/Stop vibration loop.
 - Vibration output remains limited to the supported WINCTRL devices.
 - Pull-request Windows qualification, pinned GitHub Actions, and a manually triggered publication workflow.

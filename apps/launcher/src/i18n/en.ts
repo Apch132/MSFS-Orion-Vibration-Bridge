@@ -138,9 +138,15 @@ export type MessageTree = {
     hardwareAssignAuto: string
     hardwareAssignNone: string
     hardwareInvert: string
+    hardwareConfig: string
+    hardwareDetect: string
+    hardwareDetectWait: string
     hidAxisX: string
     hidAxisY: string
     hardwareMappingNote: string
+    axesDisconnected: string
+    axesConnected: string
+    axesError: string
     enginesCard: string
     events: string
     phase: string
@@ -222,9 +228,9 @@ export const en: MessageTree = {
     error: 'SimConnect · Error',
   },
   hid: {
-    disconnected: 'HID · Disconnected',
-    connected: 'HID · Connected',
-    error: 'HID · Error',
+    disconnected: 'Haptic · Disconnected',
+    connected: 'Haptic · Connected',
+    error: 'Haptic · Error',
   },
   panels: {
     railLabel: 'Panel visibility',
@@ -327,10 +333,16 @@ export const en: MessageTree = {
     hardwareAssignAuto: 'Automatic',
     hardwareAssignNone: 'Unassigned',
     hardwareInvert: 'Invert',
+    hardwareConfig: 'Axis assignment',
+    hardwareDetect: 'Detect movement',
+    hardwareDetectWait: 'Move the axis…',
     hidAxisX: 'HID X',
     hidAxisY: 'HID Y',
     hardwareMappingNote:
-      'Hardware values come from HID flight controllers of any manufacturer. Roll, pitch, yaw and throttle are filled automatically only when the device reports the matching Simulation Controls usage. Otherwise assign each axis manually. Unassigned roles stay unavailable.',
+      'Hardware values come from HID flight controllers of any manufacturer. Roll, pitch, yaw and throttle are filled automatically only when the device reports the matching Simulation Controls usage. Otherwise assign each axis manually or by moving it. Unassigned roles stay unavailable.',
+    axesDisconnected: 'Axes · Unavailable',
+    axesConnected: 'Axes · Live',
+    axesError: 'Axes · Error',
     enginesCard: 'Engines',
     events: 'Flight Events',
     phase: 'Phase',

@@ -21,6 +21,7 @@
     "build:bridge-host": "node scripts/build-bridge-host.js",
     "ensure:bridge-host": "node scripts/ensure-bridge-host.js",
     "smoke:bridge-host": "node scripts/smoke-bridge-host.js",
+    "hardware:diagnose": "node lib/bridge/host.js --hardware-diagnose",
     "build:launcher": "npm run build:bridge-host && npm --prefix apps/launcher run tauri:build",
     "typecheck:launcher": "npm --prefix apps/launcher run typecheck"
   },

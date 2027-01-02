@@ -1,6 +1,6 @@
 # Manual hardware validation protocol
 
-Automated tests use mocked HID descriptors, mocked WinMM devices and synthetic reports. They are not a substitute for a live check.
+Automated tests use mocked HID capabilities, mocked WinMM devices and synthetic reports. They are not a substitute for a live check.
 
 This environment did not have flight-controller hardware or MSFS 2024. The steps below are the remaining maintainer validation.
 
@@ -14,17 +14,20 @@ This environment did not have flight-controller hardware or MSFS 2024. The steps
 
 Record the date, Windows version, each device name, USB VID/PID, and whether SimAppPro was running.
 
+If Controls still shows axes unavailable, run the diagnostic command in [HARDWARE_AXES.md](HARDWARE_AXES.md) and keep the JSON report.
+
 ## 1. Hardware without the simulator
 
 1. Leave MSFS closed.
 2. Open the launcher and do **not** start the vibration bridge.
-3. Confirm the Hardware section lists each connected flight controller, including a non-WINCTRL device if one is attached.
-4. Confirm keyboards and mice are not listed as flight controllers.
-5. Move each physical axis. The matching raw axis in the Hardware list must follow. Unavailable axes must show `—`, never a fake center.
-6. If the device does not publish Simulation Controls usages, Roll, Pitch, Yaw and Throttle must stay unassigned until mapped manually.
-7. Assign roll, pitch, yaw and throttle, or throttle left and right, from the Hardware assignment controls. The stick, rudder and throttle indicators must follow the assigned axes.
-8. Invert one assigned axis and confirm only the displayed role reverses.
-9. Unplug one device. Its Hardware values must clear. Plug it back in and confirm recovery within a few seconds. Re-check the manual assignment after reconnect.
+3. Confirm the three status chips separately: Haptic, Axes, SimConnect.
+4. Confirm the Hardware section lists each connected flight controller, including a non-WINCTRL device if one is attached.
+5. Confirm keyboards and mice are not listed as flight controllers.
+6. Move each physical axis. The stick, throttle and rudder indicators must follow the assigned axes. Unavailable axes must stay unavailable, never a fake center.
+7. If the device does not publish Simulation Controls usages, Roll, Pitch, Yaw and Throttle must stay unassigned until mapped.
+8. Open the gear panel. Assign roll, pitch, yaw and throttle, or throttle left and right. Movement detection may be used by clicking Detect and moving one axis.
+9. Invert one assigned axis and confirm only the displayed role reverses.
+10. Unplug one device. Its Hardware values must clear. Plug it back in and confirm recovery within a few seconds. Re-check the manual assignment after reconnect.
 
 ## 2. Hardware and simulator together
 
@@ -56,7 +59,8 @@ Fill this table from the live session. Do not assume a mapping that was not obse
 
 ## 5. Pass criteria
 
-- Hardware values follow the physical controls with the simulator closed.
+- Axes become live with the simulator closed and the vibration bridge stopped.
+- Hardware values follow the physical controls.
 - Devices from another manufacturer can be listed and assigned.
 - Simulator values follow SimConnect only.
 - Missing, unassigned or stale data is shown as unavailable.

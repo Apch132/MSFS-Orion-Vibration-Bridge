@@ -321,7 +321,7 @@ describe('hardware monitor', () => {
     now += HARDWARE_STALE_MS + 1
     const stale = monitor.getSnapshot()
     assert.equal(stale.available, false)
-    assert.equal(stale.devices[0].axes.length, 0)
+    assert.equal(stale.devices[0].axes.every((axis) => axis.normalized == null), true)
     assert.equal(stale.roles.roll.value, null)
     hid.devices = () => []
     monitor.rediscover()
@@ -383,6 +383,73 @@ describe('hardware monitor', () => {
     assert.equal(snap.devices[0].source, 'winmm')
     assert.equal(snap.devices[0].axes[0].name, 'X')
     assert.equal(snap.roles.roll.value, null)
+    monitor.stop()
+  })
+
+  it('opens a collection from HidP capabilities even when node-hid usage is missing', () => {
+    const hid = createMockHid([
+      { vendorId: 0x4098, productId: 0xbea8, path: 'joy', product: 'Joystick Base 2' },
+      { vendorId: 0x1234, productId: 0x0001, path: 'kbd', usagePage: 1, usage: 6, product: 'Keyboard' },
+    ])
+    const reports = { joy: null }
+    const monitor = createHardwareMonitor({
+      hid,
+      disableWinmm: true,
+      queryCollection(info) {
+        if (info.path === 'kbd') {
+          return {
+            ok: true,
+            caps: { usagePage: 1, usage: 6, inputReportByteLength: 8 },
+            axes: [],
+          }
+        }
+        return {
+          ok: true,
+          access: 'read',
+          caps: { usagePage: 1, usage: 4, inputReportByteLength: 5 },
+          axes: [
+            { usagePage: 1, usage: 0x30, name: 'X', index: 0, logicalMin: 0, logicalMax: 65535, absolute: true },
+            { usagePage: 1, usage: 0x31, name: 'Y', index: 0, logicalMin: 0, logicalMax: 65535, absolute: true },
+          ],
+        }
+      },
+      openReader(path) {
+        return {
+          axes: [
+            { usagePage: 1, usage: 0x30, name: 'X', index: 0, logicalMin: 0, logicalMax: 65535, absolute: true },
+            { usagePage: 1, usage: 0x31, name: 'Y', index: 0, logicalMin: 0, logicalMax: 65535, absolute: true },
+          ],
+          readTimeout() {
+            const data = reports[path]
+            reports[path] = null
+            return data
+          },
+          decode() {
+            return {
+              ok: true,
+              axes: [
+                { usagePage: 1, usage: 0x30, name: 'X', index: 0, raw: 65535, logicalMin: 0, logicalMax: 65535, valid: true },
+                { usagePage: 1, usage: 0x31, name: 'Y', index: 0, raw: 0, logicalMin: 0, logicalMax: 65535, valid: true },
+              ],
+            }
+          },
+          close() {},
+        }
+      },
+    })
+    monitor.start()
+    const audit = monitor.getAudit()
+    assert.equal(audit.interfaces.find((item) => item.path === 'kbd').retained, false)
+    assert.equal(audit.interfaces.find((item) => item.path === 'joy').retained, true)
+    reports.joy = Buffer.from([1, 0, 0, 0, 0])
+    monitor._sessions.get(monitor.getSnapshot().devices[0].id)
+    const session = [...monitor._sessions.values()][0]
+    session.reader.readTimeout = () => Buffer.from([1])
+    monitor.ingestReport('joy', Buffer.from([1]))
+    const snap = monitor.getSnapshot()
+    assert.equal(snap.devices.length, 1)
+    assert.equal(snap.devices[0].available, true)
+    assert.equal(snap.devices[0].axes.find((axis) => axis.name === 'X').normalized, 1)
     monitor.stop()
   })
 })

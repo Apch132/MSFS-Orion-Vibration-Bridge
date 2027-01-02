@@ -45,6 +45,10 @@ describe('hardware telemetry mapping', () => {
       assert.ok(messages.flight.hardwarePitch)
       assert.ok(messages.flight.hardwareYaw)
       assert.ok(messages.flight.hardwareAssignNone)
+      assert.ok(messages.flight.hardwareConfig)
+      assert.ok(messages.flight.hardwareDetect)
+      assert.ok(messages.flight.axesConnected)
+      assert.ok(messages.hid.connected.includes('Haptic') || messages.hid.connected.includes('Haptique') || messages.hid.connected.includes('Haptik'))
     }
   })
 

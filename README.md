@@ -42,8 +42,8 @@ Multilingual discussions are supported through an integrated translation bot.
 
 ### What's new in v1.2.1
 
-- Physical USB axis diagnostics for the supported Orion 2 bases, independent of MSFS.
-- Controls panel split into Hardware and Simulator sources.
+- Physical USB axis diagnostics for HID flight controllers of any manufacturer, independent of MSFS.
+- Controls panel shows Hardware and Simulator side by side. Axis assignment opens from a gear icon.
 - Unavailable or stale axes shown as unavailable instead of a fake neutral position.
 - Pull-request Windows qualification and a manually triggered publication workflow.
 
@@ -308,7 +308,7 @@ npm run typecheck:launcher
 ```text
 MSFS → createBridge() → host stdout (≤15 Hz) → Tauri → launcher UI / HUD
                  ↘ ~50 Hz shared physics → per-device HID output
-USB HID descriptors/reports, with a WinMM fallback → hardware monitor → same telemetry payload
+User-mode HID capabilities/reports, with a WinMM fallback → hardware monitor → same telemetry payload
 ```
 
 - Without MSFS: launcher stays usable; SimConnect shows Disconnected / Connecting; HUD stays neutral.
