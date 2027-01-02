@@ -337,6 +337,98 @@ describe('engine shutdown and failure', () => {
   })
 })
 
+describe('fires on the iniBuilds A350', () => {
+  // As recorded: ENG ON FIRE stays 0, the fire button stops the engine, then the fire goes out.
+  const parked = { engOnFire1: 0, engOnFire2: 0, engOnFireIni1: 0, engOnFireIni2: 0 }
+
+  it('shakes the grip of the burning engine like ENG ON FIRE does', () => {
+    const own = createRig(parked)
+    const standard = createRig(parked)
+    own(500)
+    standard(500)
+    assert.deepEqual(own(45000, { engOnFireIni2: 1 }), standard(45000, { engOnFire2: 1 }))
+  })
+
+  it('fades once the fire button has stopped the engine, and stays silent afterwards', () => {
+    const run = createRig(parked)
+    const before = peak(run(500), RIGHT)
+    assert.ok(peak(run(31000, { engOnFireIni2: 1 }), RIGHT) > before + 90)
+    run(8000, { engCombustion2: 0, engN1_2: 2, engN2_2: 2 })
+    assert.ok(peak(run(30000), RIGHT) < before + 1)
+    assert.ok(peak(run(2000, { engOnFireIni2: 0 }), RIGHT) < before + 1)
+  })
+
+  it('is one thud on all grips in the wheel well, and a light one in the APU', () => {
+    for (const [sensor, from, to] of [['gearBayOnFireIni', 90, 130], ['apuOnFireIni', 25, 45]]) {
+      const run = createRig({ [sensor]: 0 })
+      const before = run(1000)
+      const thud = run(1000, { [sensor]: 1 })
+      const after = run(10000)
+      for (const motor of [STICK, LEFT, RIGHT]) {
+        const level = peak(thud, motor) - peak(before, motor)
+        assert.ok(level > from && level < to, `${sensor} ${motor} ${level}`)
+        assert.ok(peak(after, motor) <= peak(before, motor) + 1, `${sensor} ${motor} stays`)
+      }
+    }
+  })
+
+  it('stays silent if the fire was already burning when first seen', () => {
+    const calm = createRig()(2000)
+    const burning = createRig({ gearBayOnFireIni: 1, apuOnFireIni: 1 })(2000)
+    for (const motor of [STICK, LEFT, RIGHT]) assert.ok(peak(burning, motor) <= peak(calm, motor))
+  })
+})
+
+describe('overspeed', () => {
+  const cruise = { onGround: 0, groundSpeedKnots: 480, airspeedKnots: 480, engN1_1: 85, engN1_2: 85 }
+
+  it('builds up softly, strongest on the joystick, and fades when the speed is back', () => {
+    const run = createRig(cruise)
+    const calm = peak(run(2000), STICK)
+    const shaking = run(12000, { overspeedWarning: 1 })
+    const between = (from, to) => peak(shaking.slice(from * 50, to * 50), STICK) - calm
+    assert.ok(between(0, 0.2) < 5, `start ${between(0, 0.2)}`)
+    assert.ok(between(1, 3) > 25 && between(1, 3) < 60, `early ${between(1, 3)}`)
+    assert.ok(between(9, 12) > 65 && between(9, 12) < 95, `late ${between(9, 12)}`)
+    assert.ok(peak(shaking, LEFT) < peak(shaking, STICK))
+    run(3000, { overspeedWarning: 0 })
+    assert.ok(peak(run(2000), STICK) <= calm + 1)
+  })
+
+  it('ignores a flicker of the warning and stays silent on the ground', () => {
+    const run = createRig(cruise)
+    const calm = peak(run(2000), STICK)
+    const flicker = [...run(200, { overspeedWarning: 1 }), ...run(3000, { overspeedWarning: 0 })]
+    assert.ok(peak(flicker, STICK) <= calm + 5)
+    const parked = createRig({ overspeedWarning: 1, speedLimitKnots: 200, indicatedAirspeedKnots: 210 })(3000)
+    assert.ok(peak(parked, STICK) <= peak(createRig()(3000), STICK))
+  })
+})
+
+describe('speed limit of the iniBuilds A350', () => {
+  const at = (speed, limit) => {
+    const run = createRig({
+      onGround: 0, groundSpeedKnots: 300, airspeedKnots: 300,
+      indicatedAirspeedKnots: speed, speedLimitKnots: limit,
+    })
+    return [run, peak(run(6000), STICK)]
+  }
+
+  it('shakes above the limit, also when flaps or gear lower it', () => {
+    const [, below] = at(343, 340)
+    const [run, above] = at(346, 340)
+    assert.ok(above > below + 30, `${above} over ${below}`)
+    run(3000, { indicatedAirspeedKnots: 339 })
+    assert.ok(peak(run(2000), STICK) <= below + 1)
+    assert.ok(peak(run(6000, { indicatedAirspeedKnots: 230, speedLimitKnots: 200 }), STICK) > below + 30)
+  })
+
+  it('ignores a limit that is missing or not set yet', () => {
+    const [, known] = at(250, 340)
+    for (const limit of [null, 0]) assert.ok(at(250, limit)[1] <= known)
+  })
+})
+
 describe('rough air', () => {
   it('is felt in level flight only', () => {
     const flight = { onGround: 0, groundSpeedKnots: 150, airspeedKnots: 150 }

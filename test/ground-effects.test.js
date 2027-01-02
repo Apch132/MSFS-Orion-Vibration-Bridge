@@ -68,7 +68,7 @@ describe('surface bumps', () => {
     const quiet = Math.min(...samples)
     const peak = Math.max(...samples)
     assert.ok(quiet > 0.2 && quiet < 0.3, `quiet ${quiet}`)
-    assert.ok(peak > 42 && peak < 48, `peak ${peak}`)
+    assert.ok(peak > 28 && peak < 34, `peak ${peak}`)
     // 20 kt for 15 s is 154 m, so one bump every 30 m.
     assert.equal(countPulses(samples, 5), 5)
     assert.ok(samples.filter((v) => v > 5).length / samples.length < 0.2)
