@@ -121,6 +121,32 @@ export type MessageTree = {
     flightData: string
     aircraftState: string
     controls: string
+    hardware: string
+    simulator: string
+    hardwareLive: string
+    hardwareUnavailable: string
+    hardwareStale: string
+    simulatorLive: string
+    simulatorUnavailable: string
+    hardwareJoystick: string
+    hardwareThrottle: string
+    hardwareThrottleLeft: string
+    hardwareThrottleRight: string
+    hardwareRoll: string
+    hardwarePitch: string
+    hardwareYaw: string
+    hardwareAssignAuto: string
+    hardwareAssignNone: string
+    hardwareInvert: string
+    hardwareConfig: string
+    hardwareDetect: string
+    hardwareDetectWait: string
+    hidAxisX: string
+    hidAxisY: string
+    hardwareMappingNote: string
+    axesDisconnected: string
+    axesConnected: string
+    axesError: string
     enginesCard: string
     events: string
     phase: string
@@ -202,9 +228,9 @@ export const en: MessageTree = {
     error: 'SimConnect · Error',
   },
   hid: {
-    disconnected: 'HID · Disconnected',
-    connected: 'HID · Connected',
-    error: 'HID · Error',
+    disconnected: 'Haptic · Disconnected',
+    connected: 'Haptic · Connected',
+    error: 'Haptic · Error',
   },
   panels: {
     railLabel: 'Panel visibility',
@@ -290,6 +316,33 @@ export const en: MessageTree = {
     flightData: 'Flight Data',
     aircraftState: 'Aircraft State',
     controls: 'Controls',
+    hardware: 'Hardware',
+    simulator: 'Simulator',
+    hardwareLive: 'Hardware live',
+    hardwareUnavailable: 'Hardware unavailable',
+    hardwareStale: 'Hardware data stale',
+    simulatorLive: 'Simulator live',
+    simulatorUnavailable: 'Simulator data unavailable',
+    hardwareJoystick: 'Joystick',
+    hardwareThrottle: 'Throttle',
+    hardwareThrottleLeft: 'Throttle L',
+    hardwareThrottleRight: 'Throttle R',
+    hardwareRoll: 'Roll',
+    hardwarePitch: 'Pitch',
+    hardwareYaw: 'Yaw',
+    hardwareAssignAuto: 'Automatic',
+    hardwareAssignNone: 'Unassigned',
+    hardwareInvert: 'Invert',
+    hardwareConfig: 'Axis assignment',
+    hardwareDetect: 'Detect movement',
+    hardwareDetectWait: 'Move the axis…',
+    hidAxisX: 'HID X',
+    hidAxisY: 'HID Y',
+    hardwareMappingNote:
+      'Hardware values come from HID flight controllers of any manufacturer. Roll, pitch, yaw and throttle are filled automatically only when the device reports the matching Simulation Controls usage. Otherwise assign each axis manually or by moving it. Unassigned roles stay unavailable.',
+    axesDisconnected: 'Axes · Unavailable',
+    axesConnected: 'Axes · Live',
+    axesError: 'Axes · Error',
     enginesCard: 'Engines',
     events: 'Flight Events',
     phase: 'Phase',

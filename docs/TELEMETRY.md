@@ -18,10 +18,14 @@ The vibration motor loop stays at 50 Hz and is not paced by UI telemetry.
 
 ## Stick axes
 
+Simulator stick axes come from SimConnect. They are not physical USB measurements.
+
 | SimVar | Unit | Range | UI |
 |--------|------|-------|-----|
-| AILERON POSITION | position | −1…+1 | stick X |
-| ELEVATOR POSITION | position | −1…+1 | stick Y |
+| AILERON POSITION | position | −1…+1 | simulator stick X |
+| ELEVATOR POSITION | position | −1…+1 | simulator stick Y |
+
+Physical axes are published separately in `hardware`. See [HARDWARE_AXES.md](HARDWARE_AXES.md).
 
 **Elevator convention (default UI):** push (negative) → pip **up**; pull (positive) → pip **down**.  
 Optional preference `appearance.reverseStickY` inverts **display only**. Pip uses `left`/`top` % of the stick box.
@@ -35,15 +39,19 @@ Optional preference `appearance.reverseStickY` inverts **display only**. Pip use
 | Path | Rate |
 |------|------|
 | SimConnect acquisition | `SIM_FRAME` |
-| UI telemetry publish | ≤ 15 Hz, skip if unchanged |
-| HUD / control render | ~60 FPS frontend interpolation |
+| Simulator UI telemetry publish | ≤ 15 Hz, skip if unchanged |
+| Hardware UI publication | at least 30 Hz when a physical axis changes |
+| HUD / simulator control render | ~60 FPS frontend interpolation |
+| Hardware control render | latest published sample, no smoothing |
 | Lifecycle `state` events | immediate |
 
 ## Schema (`schemaVersion: 1`)
 
 See `lib/bridge/telemetry.js` (`buildTelemetrySnapshot`) and `apps/launcher/src/telemetry/types.ts`.
 
-Numeric fields are finite and bounded. Missing values use documented defaults (e.g. `gForce: 1`, empty aircraft title `""`).
+Numeric fields are finite and bounded. Missing flight values use documented defaults (e.g. `gForce: 1`, empty aircraft title `""`).
+
+`controls` remains the simulator snapshot. `hardware` carries physical axes from detected HID flight controllers, plus resolved `roles` for roll, pitch, yaw and throttle. Missing or unassigned values are `null`, not `0`. The launcher hides simulator controls when SimConnect is disconnected or telemetry is stale. Manual role assignment is sent with host command `setHardwareAssignment`.
 
 ## SimConnect protocol
 

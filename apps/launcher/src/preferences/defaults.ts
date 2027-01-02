@@ -71,6 +71,14 @@ export function getDefaultPreferences(): LauncherPreferences {
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     autoStart: false,
+    hardwareAssignment: {
+      roll: null,
+      pitch: null,
+      yaw: null,
+      throttle: null,
+      throttleLeft: null,
+      throttleRight: null,
+    },
     activeProfile: 'aircraft',
     profiles: {
       aircraft: forEachDevice(defaultAircraftProfile()),

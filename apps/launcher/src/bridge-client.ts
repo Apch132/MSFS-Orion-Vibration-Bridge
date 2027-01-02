@@ -187,6 +187,11 @@ export class LauncherBridgeClient {
     await invoke('bridge_update_preferences', { preferences })
   }
 
+  async setHardwareAssignment(assignment: LauncherPreferences['hardwareAssignment']): Promise<void> {
+    this.assertAvailable()
+    await invoke('bridge_set_hardware_assignment', { assignment })
+  }
+
   async testDevice(deviceId: DeviceId): Promise<void> {
     this.assertAvailable()
     await invoke('bridge_test_device', { deviceId })

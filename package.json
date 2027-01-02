@@ -1,6 +1,6 @@
 {
   "name": "winwing-msfs2024-vibration",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "description": "Unofficial Windows utility that maps MSFS 2024 SimConnect telemetry to WINCTRL Orion 2 vibration motors over HID",
   "main": "vibration.js",
   "bin": "vibration.js",
@@ -12,7 +12,7 @@
   "scripts": {
     "start": "node vibration.js",
     "test": "npm run test:cli && npm run test:launcher",
-    "test:cli": "node test/vibration-core.test.js && node --test test/bridge.test.js test/bridge-host-protocol.test.js test/telemetry.test.js test/intensity-hid.test.js test/ground-effects.test.js test/event-cues.test.js test/loading-guard.test.js test/secure-node.test.js test/simvars.test.js test/pass3-reliability.test.js test/pass3.1-corrective.test.js",
+    "test:cli": "node test/vibration-core.test.js && node --test test/bridge.test.js test/bridge-host-protocol.test.js test/telemetry.test.js test/intensity-hid.test.js test/ground-effects.test.js test/event-cues.test.js test/loading-guard.test.js test/secure-node.test.js test/simvars.test.js test/pass3-reliability.test.js test/pass3.1-corrective.test.js test/hardware-axes.test.js test/hardware-refresh.test.js test/pr6-regression.test.js test/version-consistency.test.js",
     "test:launcher": "npm --prefix apps/launcher test",
     "test:bridge": "node --test test/bridge.test.js test/bridge-host-protocol.test.js test/telemetry.test.js test/intensity-hid.test.js test/ground-effects.test.js test/event-cues.test.js test/loading-guard.test.js test/secure-node.test.js test/simvars.test.js",
     "dev:launcher": "npm run build:bridge-host && npm --prefix apps/launcher run tauri:dev",
@@ -21,6 +21,7 @@
     "build:bridge-host": "node scripts/build-bridge-host.js",
     "ensure:bridge-host": "node scripts/ensure-bridge-host.js",
     "smoke:bridge-host": "node scripts/smoke-bridge-host.js",
+    "hardware:diagnose": "node lib/bridge/host.js --hardware-diagnose",
     "build:launcher": "npm run build:bridge-host && npm --prefix apps/launcher run tauri:build",
     "typecheck:launcher": "npm --prefix apps/launcher run typecheck"
   },
@@ -34,11 +35,13 @@
     "assets": [
       "node_modules/node-hid/prebuilds/**/*",
       "node_modules/node-simconnect/**/*.node",
+      "node_modules/koffi/build/koffi/win32_x64/**/*",
       "lib/**/*"
     ],
     "sea": true
   },
   "dependencies": {
+    "koffi": "^2.16.4",
     "node-hid": "^3.1.0",
     "node-simconnect": "^4.2.1"
   },

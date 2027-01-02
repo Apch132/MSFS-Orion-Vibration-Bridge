@@ -26,7 +26,7 @@ import {
   stepControls,
   stepFlight,
 } from '../telemetry/interpolate'
-import type { TelemetrySnapshot } from '../telemetry/types'
+import { createEmptyHardware, type TelemetrySnapshot } from '../telemetry/types'
 import { iconActivity, iconGauge, iconRadio, iconSliders } from './icons'
 import { bindHud, drawHud, hudHtml } from './hud'
 import { effectTableHtml, monitorShellHtml, renderMonitor, type MonitorPage } from './monitor'
@@ -34,6 +34,8 @@ import {
   appendFlightEvent,
   bindTelemetryPanel,
   renderControls,
+  bindHardwareAssignment,
+  renderHardwareControls,
   renderTelemetryCards,
   resetFlightEvents,
   telemetryPanelHtml,
@@ -647,7 +649,6 @@ export async function mountApp(
   function tick(): void {
     const target = targetTelemetry
     if (target) {
-      smoothControls = stepControls(smoothControls, target.controls, 0.22)
       smoothFlight = stepFlight(smoothFlight, {
         headingDeg: target.flight.headingDeg,
         pitchDeg: target.flight.pitchDeg,
@@ -663,15 +664,24 @@ export async function mountApp(
         windDirectionDeg: target.flight.windDirectionDeg,
         windVelocityKts: target.flight.windVelocityKts,
       }, 0.18)
+      const simulatorLive = target.connection.simconnect === 'connected' && !target.stale
+      if (simulatorLive) {
+        smoothControls = stepControls(smoothControls, target.controls, 0.22)
+      }
       renderControls(
         tele,
         smoothControls,
         engineCount || target.aircraft.engineCount,
         prefs.appearance.reverseStickY,
+        simulatorLive,
+        messages,
       )
+      renderHardwareControls(tele, target.hardware, prefs.appearance.reverseStickY, messages, prefs.hardwareAssignment)
       const active = target.connection.simconnect === 'connected'
       drawHud(hud, smoothFlight, active, Boolean(target.stale), messages, prefs.appearance.theme)
     } else {
+      renderControls(tele, smoothControls, engineCount, prefs.appearance.reverseStickY, false, messages)
+      renderHardwareControls(tele, createEmptyHardware(), prefs.appearance.reverseStickY, messages, prefs.hardwareAssignment)
       drawHud(hud, smoothFlight, false, false, messages, prefs.appearance.theme)
     }
     raf = requestAnimationFrame(tick)
@@ -692,6 +702,9 @@ export async function mountApp(
   }
 
   function wireDom(): void {
+    bindHardwareAssignment(tele, (hardwareAssignment) => {
+      controller.updatePreferences((current) => ({ ...current, hardwareAssignment }))
+    })
     layout = root.querySelector('#layout') as HTMLElement
     panelsEmpty = root.querySelector('#panels-empty') as HTMLElement
     panelConfig = root.querySelector('#panel-config') as HTMLElement
@@ -1027,6 +1040,11 @@ export async function mountApp(
   wireDom()
   syncPanelCollapse()
   syncChrome(prefs)
+  if (bridge?.isAvailable()) {
+    void bridge.setHardwareAssignment(prefs.hardwareAssignment).catch((err) => {
+      console.error('[launcher] hardware assignment failed:', err)
+    })
+  }
   setSaveStatus(controller.getSaveStatus())
   document.documentElement.lang = prefs.appearance.locale
   if (targetTelemetry) {
@@ -1056,6 +1074,9 @@ export async function mountApp(
     if (bridge?.isAvailable()) {
       void bridge.updatePreferences(next).catch((err) => {
         console.error('[launcher] bridge updatePreferences failed:', err)
+      })
+      void bridge.setHardwareAssignment(next.hardwareAssignment).catch((err) => {
+        console.error('[launcher] hardware assignment failed:', err)
       })
     }
   })

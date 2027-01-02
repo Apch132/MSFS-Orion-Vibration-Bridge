@@ -1,4 +1,19 @@
-# Orion Bridge v1.0.0 — Development history and final validation
+# Orion Bridge patch notes
+
+## v1.2.1 — source revision, not a published release
+
+This section records the v1.2.1 development work. It does not replace the historical v1.0.0 validation below.
+
+- Physical hardware axis diagnostics for HID flight controllers, with manual role assignment when automatic identification is not reliable.
+- Controls panel split into Hardware and Simulator sources. Vibration output stays limited to supported WINCTRL hardware.
+- Pull-request Windows qualification and a manually triggered publication workflow.
+- Live Orion 2 mapping and SimAppPro coexistence remain unverified in the development environment. See [docs/HARDWARE_VALIDATION.md](docs/HARDWARE_VALIDATION.md).
+
+## v1.2.0 — T3flon contribution, tag only
+
+[PR #6](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/pull/6) added iniBuilds A350 fire and overspeed cues and reduced paved-taxi vibration. Tag `v1.2.0` identifies commit `17123ccc28ad33849d73faa5bbb14fc78c61025a`. No v1.2.0 binary was published.
+
+## v1.0.0 — Development history and final validation
 
 **Released and tested in flight.** [GitHub v1.0.0](https://github.com/Apch132/MSFS-Orion-Vibration-Bridge/releases/tag/v1.0.0) · [Flightsim.to](https://flightsim.to/addon/121491/orion-bridge-winwing-orion-2-haptic-feedback)
 

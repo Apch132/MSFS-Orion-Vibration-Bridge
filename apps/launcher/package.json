@@ -1,6 +1,6 @@
 {
   "name": "winwing-vibration-launcher",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "description": "Tauri desktop launcher for WINCTRL MSFS Vibration Bridge preferences",
@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "tsx --test test/preferences.test.ts test/telemetry-ui.test.ts test/i18n-stick-hud.test.ts",
+    "test": "tsx --test test/preferences.test.ts test/telemetry-ui.test.ts test/i18n-stick-hud.test.ts test/hardware-ui.test.ts",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",

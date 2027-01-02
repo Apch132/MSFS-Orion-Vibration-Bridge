@@ -66,6 +66,7 @@ pub fn run() {
       bridge_host::bridge_start,
       bridge_host::bridge_stop,
       bridge_host::bridge_update_preferences,
+      bridge_host::bridge_set_hardware_assignment,
       bridge_host::bridge_test_device,
       bridge_host::bridge_get_state,
       bridge_host::bridge_get_telemetry,

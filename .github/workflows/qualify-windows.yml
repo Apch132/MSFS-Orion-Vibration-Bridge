@@ -1,9 +1,9 @@
-name: Windows RC qualification
+name: Windows qualification
 
 on:
-  push:
+  pull_request:
     branches:
-      - release/1.1.0
+      - main
   workflow_dispatch:
 
 permissions:
@@ -11,14 +11,15 @@ permissions:
 
 jobs:
   qualify:
+    name: qualify
     runs-on: windows-2025
     timeout-minutes: 45
     defaults:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: '22.24.0'
       - name: Toolchain
@@ -46,28 +47,33 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Validate installer and installed runtime
         run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $installer = @(Get-ChildItem apps/launcher/src-tauri/target/release/bundle/nsis -Filter '*.exe' -File)
           if ($installer.Count -ne 1) { throw "Expected one NSIS installer; found $($installer.Count)" }
-          $installDir = Join-Path $env:RUNNER_TEMP 'orion-rc-install'
+          $installDir = Join-Path $env:RUNNER_TEMP 'orion-qualify-install'
           $p = Start-Process -FilePath $installer[0].FullName -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
           $sidecar = @(Get-ChildItem $installDir -Recurse -File -Filter 'bridge-host*.exe')
           if ($sidecar.Count -ne 1) { throw "Expected exactly one installed bridge-host; found $($sidecar.Count)" }
+          $launcher = @(Get-ChildItem $installDir -Recurse -File -Filter '*.exe' | Where-Object { $_.Name -notlike 'bridge-host*' -and $_.Name -notlike 'uninstall*' })
+          if ($launcher.Count -lt 1) { throw 'Installed launcher executable was not found' }
           node scripts/verify-packaged-runtime.js $sidecar[0].FullName
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/verify-packaged-runtime.js dist/WinwingVibration.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          New-Item -ItemType Directory -Force rc-artifacts | Out-Null
-          Copy-Item dist/WinwingVibration.exe rc-artifacts/
-          Copy-Item $installer[0].FullName rc-artifacts/
-          Get-ChildItem rc-artifacts -Filter '*.exe' | ForEach-Object {
+          New-Item -ItemType Directory -Force qualify-artifacts | Out-Null
+          Copy-Item dist/WinwingVibration.exe qualify-artifacts/
+          Copy-Item $installer[0].FullName qualify-artifacts/
+          Get-ChildItem qualify-artifacts -Filter '*.exe' | ForEach-Object {
             $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant()
             "$hash  $($_.Name)"
-          } | Set-Content rc-artifacts/SHA256SUMS.txt -Encoding ascii
+          } | Set-Content qualify-artifacts/SHA256SUMS.txt -Encoding ascii
+          Get-Content qualify-artifacts/SHA256SUMS.txt
+          "Qualified version $version"
       - name: Upload qualification artifacts (not a release)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: orion-bridge-1.1.0-rc.1-windows-x64
-          path: rc-artifacts/
+          name: orion-bridge-windows-x64-qualification
+          path: qualify-artifacts/
           if-no-files-found: error
           retention-days: 14

@@ -1,0 +1,134 @@
+name: Publish Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Semantic version to publish, without the leading v
+        required: true
+        type: string
+      confirm:
+        description: Type PUBLISH to confirm an explicit maintainer release
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    name: qualify
+    if: ${{ github.event.inputs.confirm == 'PUBLISH' }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22.24.0'
+      - name: Verify version, tag and release notes
+        run: |
+          $version = '${{ github.event.inputs.version }}'
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid version: $version" }
+          $pkg = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $launcher = (Get-Content apps/launcher/package.json -Raw | ConvertFrom-Json).version
+          $tauri = (Get-Content apps/launcher/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($pkg -ne $version -or $launcher -ne $version -or $tauri -ne $version) {
+            throw "Manifest versions do not match $version (package=$pkg launcher=$launcher tauri=$tauri)"
+          }
+          $notes = "docs/RELEASE_NOTES_v$version.md"
+          if (-not (Test-Path $notes)) { throw "Missing release notes: $notes" }
+          git fetch --tags origin
+          $tag = "v$version"
+          $tagCommit = git rev-list -n 1 $tag
+          if (-not $tagCommit) { throw "Tag $tag does not exist" }
+          if ($tagCommit -ne $env:GITHUB_SHA) { throw "Tag $tag points to $tagCommit, not $env:GITHUB_SHA" }
+      - name: Toolchain
+        run: |
+          node --version
+          rustup show
+          rustc --version
+      - name: Install locked dependencies
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm --prefix apps/launcher ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Tests and typecheck
+        run: |
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run typecheck:launcher
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build native CLI and installer
+        run: |
+          npm run build:cli
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build:launcher
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Validate installer and prepare release artifacts
+        run: |
+          $version = '${{ github.event.inputs.version }}'
+          $installer = @(Get-ChildItem apps/launcher/src-tauri/target/release/bundle/nsis -Filter '*.exe' -File)
+          if ($installer.Count -ne 1) { throw "Expected one NSIS installer; found $($installer.Count)" }
+          if ($installer[0].Name -notmatch [regex]::Escape($version)) {
+            throw "Installer name $($installer[0].Name) does not contain version $version"
+          }
+          $installDir = Join-Path $env:RUNNER_TEMP 'orion-publish-install'
+          $p = Start-Process -FilePath $installer[0].FullName -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
+          $sidecar = @(Get-ChildItem $installDir -Recurse -File -Filter 'bridge-host*.exe')
+          if ($sidecar.Count -ne 1) { throw "Expected exactly one installed bridge-host; found $($sidecar.Count)" }
+          node scripts/verify-packaged-runtime.js $sidecar[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/verify-packaged-runtime.js dist/WinwingVibration.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force release-artifacts | Out-Null
+          Copy-Item dist/WinwingVibration.exe release-artifacts/
+          Copy-Item $installer[0].FullName "release-artifacts/WinWing-Vibration-Bridge-$version-x64-setup.exe"
+          Copy-Item "docs/RELEASE_NOTES_v$version.md" release-artifacts/RELEASE_NOTES.md
+          Get-ChildItem release-artifacts -Filter '*.exe' | ForEach-Object {
+            $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Set-Content release-artifacts/SHA256SUMS.txt -Encoding ascii
+      - name: Upload qualified release artifacts
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: orion-bridge-windows-x64-release
+          path: release-artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: publish
+    needs: qualify
+    if: ${{ github.event.inputs.confirm == 'PUBLISH' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: orion-bridge-windows-x64-release
+          path: release-artifacts
+      - name: Verify checksums and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ github.event.inputs.version }}
+        run: |
+          set -euo pipefail
+          cd release-artifacts
+          sed -i 's/\r$//' SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          gh release create "v$VERSION" \
+            WinwingVibration.exe \
+            "WinWing-Vibration-Bridge-$VERSION-x64-setup.exe" \
+            SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "WINCTRL MSFS Vibration Bridge v$VERSION" \
+            --notes-file RELEASE_NOTES.md \
+            --latest
